@@ -27,11 +27,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.example.shifumiplus.R
 import com.example.shifumiplus.ui.theme.BackgroundColor
 import com.example.shifumiplus.ui.theme.DarkGrey
 import com.example.shifumiplus.ui.theme.MenuButton
 import com.example.shifumiplus.ui.PlayerPP
-import com.example.shifumiplus.ui.theme.Bronson
+import com.example.shifumiplus.ui.theme.LocalDisplayFont
 
 @Composable
 fun LobbyScreen(
@@ -60,23 +63,23 @@ fun LobbyScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "ID du Jeu",
+                        text = stringResource(R.string.game_id),
                         fontSize = 20.sp,
                         color = MaterialTheme.colorScheme.secondary)
                     Text(
                         text = gameId.uppercase(),
                         fontSize = 45.sp,
-                        fontFamily = Bronson,
+                        fontFamily = LocalDisplayFont.current,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.secondary
                     )
                 }
                 Spacer(modifier = Modifier.height(60.dp))
                 Text(
-                    text = "Joueurs:",
+                    text = stringResource(R.string.players),
                     modifier = Modifier.padding(top = 8.dp),
                     fontWeight = FontWeight.Bold,
-                    fontFamily = Bronson,
+                    fontFamily = LocalDisplayFont.current,
                     fontSize = 20.sp,
                     color = MaterialTheme.colorScheme.secondary
                 )
@@ -86,7 +89,7 @@ fun LobbyScreen(
                 ) {
                     items(players) { p ->
                         val wins = playerWins[p.id] ?: 0
-                        val winsLabel = if (wins == 1) "1 victoire" else "$wins victoires"
+                        val winsLabel = pluralStringResource(R.plurals.wins_count, wins, wins)
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -117,7 +120,7 @@ fun LobbyScreen(
                     }
                 }
             }
-            MenuButton("Commencer", onStart, players.size>1)
+            MenuButton(stringResource(R.string.start), onStart, players.size > 1)
             //MenuButton("Retour", onBack)
         }
     }
@@ -142,4 +145,3 @@ fun LobbyScreenPreview() {
         }
     }
 }
-

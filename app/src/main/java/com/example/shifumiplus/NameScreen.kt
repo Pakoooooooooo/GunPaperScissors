@@ -1,6 +1,7 @@
 package com.example.shifumiplus.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,11 +12,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -25,13 +32,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shifumiplus.ui.PlayerPP
 import com.example.shifumiplus.ui.theme.BackgroundColor
-import com.example.shifumiplus.ui.theme.Bronson
+import com.example.shifumiplus.ui.theme.LocalDisplayFont
+import com.example.shifumiplus.ui.theme.ActionRed
 import com.example.shifumiplus.ui.theme.MenuButton
 import com.example.shifumiplus.ui.theme.ShiFuMiPlusTheme
+import com.example.shifumiplus.AppLanguage
+import com.example.shifumiplus.R
 
 @Composable
-fun NameScreen(initial: String = "", onConfirm: (String) -> Unit) {
-    var name by remember { mutableStateOf(initial) }
+fun NameScreen(
+    initial: String = "",
+    selectedLanguage: String = AppLanguage.DEFAULT_LANGUAGE,
+    onLanguageSelected: (String) -> Unit = {},
+    onConfirm: (String) -> Unit
+) {
+    var name by rememberSaveable { mutableStateOf(initial) }
+    var languageMenuExpanded by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
             .background(BackgroundColor)
@@ -53,10 +69,10 @@ fun NameScreen(initial: String = "", onConfirm: (String) -> Unit) {
             }
             Spacer(modifier = Modifier.height(50.dp))
             Text(
-                "Choisi ton nom",
+                stringResource(R.string.choose_your_name),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = Bronson,
+                fontFamily = LocalDisplayFont.current,
                 color = MaterialTheme.colorScheme.secondary
             )
             Spacer(modifier = Modifier.height(5.dp))
@@ -72,12 +88,54 @@ fun NameScreen(initial: String = "", onConfirm: (String) -> Unit) {
                     color = MaterialTheme.colorScheme.secondary
                 )
             )
+            Spacer(modifier = Modifier.height(12.dp))
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.language),
+                        modifier = Modifier.padding(end = 8.dp),
+                        fontFamily = LocalDisplayFont.current,
+                        color = ActionRed
+                    )
+                    OutlinedButton(
+                        onClick = { languageMenuExpanded = true },
+                        border = BorderStroke(1.dp, ActionRed),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ActionRed)
+                    ) {
+                        Text(
+                            text = AppLanguage.supportedLanguages.firstOrNull { it.tag == selectedLanguage }?.nativeName
+                                ?: AppLanguage.supportedLanguages.first().nativeName,
+                            color = ActionRed
+                        )
+                    }
+                }
+                DropdownMenu(
+                    expanded = languageMenuExpanded,
+                    onDismissRequest = { languageMenuExpanded = false },
+                    modifier = Modifier.height(320.dp)
+                ) {
+                    AppLanguage.supportedLanguages.forEach { language ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = language.nativeName,
+                                    color = ActionRed
+                                )
+                            },
+                            onClick = {
+                                languageMenuExpanded = false
+                                if (language.tag != selectedLanguage) onLanguageSelected(language.tag)
+                            }
+                        )
+                    }
+                }
+            }
             MenuButton(
-                "Confirmer",
+                stringResource(R.string.confirm),
                 { if (name.isNotBlank()) onConfirm(name.trim()) },
                 name.isNotBlank()
             )
-            Spacer(modifier = Modifier.height(200.dp))
+            Spacer(modifier = Modifier.height(120.dp))
         }
     }
 }

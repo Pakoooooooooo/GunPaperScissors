@@ -15,11 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.shifumiplus.ui.theme.BackgroundColor
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.shifumiplus.ui.theme.Bronson
+import com.example.shifumiplus.ui.theme.LocalDisplayFont
 import com.example.shifumiplus.ui.theme.ShiFuMiPlusTheme
 
 @Composable
-fun LoadingScreen(text: String = "Loading...") {
+fun LoadingScreen(text: String) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
@@ -32,7 +32,7 @@ fun LoadingScreen(text: String = "Loading...") {
                 Text(
                     text,
                     color = MaterialTheme.colorScheme.secondary,
-                    fontFamily = Bronson,
+                    fontFamily = LocalDisplayFont.current,
                     modifier = Modifier.padding(top = 12.dp)
                 )
             }

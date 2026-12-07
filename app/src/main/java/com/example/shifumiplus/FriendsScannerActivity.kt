@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -50,6 +51,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import com.example.shifumiplus.ui.PlayerPP
 import com.example.shifumiplus.ui.theme.DarkGrey
@@ -57,6 +59,10 @@ import com.example.shifumiplus.ui.theme.ShiFuMiPlusTheme
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 
 class FriendsScannerActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     private val requestedPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) {
             finish()
@@ -216,7 +222,7 @@ fun FriendsScannerScreen(
                     .padding(20.dp)
             ) {
                 Text(
-                    text = "Scannez un QR code",
+                    text = stringResource(R.string.scan_a_qr_code),
                     color = Color.White,
                     style = MaterialTheme.typography.titleMedium
                 )
@@ -236,7 +242,7 @@ fun FriendsScannerScreen(
                 value = manualId,
                 onValueChange = { manualId = it },
                 singleLine = true,
-                placeholder = { Text("IDIDIDID|name") },
+                placeholder = { Text(stringResource(R.string.friend_id_placeholder)) },
                 modifier = Modifier.weight(1f)
             )
 
@@ -253,7 +259,7 @@ fun FriendsScannerScreen(
                 modifier = Modifier.align(Alignment.CenterVertically)
             ) {
                 Text(
-                    text = "OK",
+                    text = stringResource(R.string.ok),
                     color = MaterialTheme.colorScheme.secondary
                 )
             }
@@ -285,7 +291,7 @@ fun FriendsScannerScreen(
                     }
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "  ID : ${scannedProfile.id}",
+                        stringResource(R.string.game_id_label, scannedProfile.id),
                         color = MaterialTheme.colorScheme.secondary)
                     Spacer(Modifier.height(12.dp))
                     Row(
@@ -296,7 +302,7 @@ fun FriendsScannerScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = DarkGrey),
                         ) {
                             Text(
-                                text = "Valider",
+                                text = stringResource(R.string.confirm),
                                 color = MaterialTheme.colorScheme.secondary
                             )
                         }
@@ -305,7 +311,7 @@ fun FriendsScannerScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = DarkGrey),
                         ) {
                             Text(
-                                text = "Annuler",
+                                text = stringResource(R.string.cancel),
                                 color = MaterialTheme.colorScheme.secondary
                             )
                         }

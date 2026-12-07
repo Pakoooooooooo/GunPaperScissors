@@ -3,6 +3,7 @@ package com.example.shifumiplus
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
@@ -64,7 +65,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.example.shifumiplus.ui.PlayerPP
 import com.example.shifumiplus.ui.theme.BackgroundColor
-import com.example.shifumiplus.ui.theme.Bronson
+import com.example.shifumiplus.ui.theme.LocalDisplayFont
 import com.example.shifumiplus.ui.theme.DarkGrey
 import com.example.shifumiplus.ui.theme.MenuButton
 import com.example.shifumiplus.ui.theme.ShiFuMiPlusTheme
@@ -74,6 +75,10 @@ import com.google.zxing.MultiFormatWriter
 import com.google.zxing.common.BitMatrix
 
 class FriendsActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -172,7 +177,7 @@ onDispose {
             qrBitmap?.let { bitmap ->
                 Image(
                     bitmap = bitmap,
-                    contentDescription = "QR code ami",
+                    contentDescription = stringResource(R.string.friend_qr_code),
                     modifier = Modifier
                         .width(220.dp)
                         .height(220.dp)
@@ -200,7 +205,7 @@ onDispose {
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.copy),
-                    contentDescription = "Copier le code ami",
+                    contentDescription = stringResource(R.string.copy_friend_code),
                     modifier = Modifier.height(25.dp)
                 )
             }
@@ -227,7 +232,7 @@ onDispose {
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.bin),
-                            contentDescription = "Delete",
+                            contentDescription = stringResource(R.string.delete),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -240,15 +245,15 @@ onDispose {
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.check),
-                            contentDescription = "Valider",
+                            contentDescription = stringResource(R.string.confirm),
                             modifier = Modifier.size(20.dp)
                         )
                     }
                 }
                 Text(
-                    text = "Amis",
+                    text = stringResource(R.string.friends),
                     fontSize = 28.sp,
-                    fontFamily = Bronson,
+                    fontFamily = LocalDisplayFont.current,
                     color = MaterialTheme.colorScheme.secondary,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.align(Alignment.Center)
@@ -260,7 +265,7 @@ onDispose {
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.plus),
-                            contentDescription = "Ajouter un ami",
+                            contentDescription = stringResource(R.string.add_friend),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -271,9 +276,8 @@ onDispose {
 
             if (friends.isEmpty()) {
                 Text(
-                    text = "Aucun ami pour le moment",
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontFamily = Bronson
+                    text = stringResource(R.string.no_friends_yet),
+                    color = MaterialTheme.colorScheme.secondary
                 )
             } else {
                 Column(
@@ -335,7 +339,7 @@ onDispose {
 
             if (editMode) {
                 MenuButton(
-                    text = "Nouvelle Partie",
+                    text = stringResource(R.string.new_game),
                     enabled = !isCreatingGame,
                     onPress = {
                         if (isCreatingGame) return@MenuButton
@@ -345,7 +349,7 @@ onDispose {
                             try {
                                 val gameId = FirestoreRepository.createGame(playerId, playerName)
                                 if (gameId.isBlank()) {
-                                    Toast.makeText(context, "Could not create the game.", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(R.string.could_not_create_game), Toast.LENGTH_SHORT).show()
                                     return@launch
                                 }
 
@@ -359,7 +363,7 @@ onDispose {
                                 } catch (_: Exception) {
                                     Toast.makeText(
                                         context,
-                                        "Could not send all game invitations.",
+                                        context.getString(R.string.could_not_send_all_invitations),
                                         Toast.LENGTH_LONG
                                     ).show()
                                 }
@@ -370,7 +374,7 @@ onDispose {
                                 }
                                 context.startActivity(intent)
                             } catch (_: Exception) {
-                                Toast.makeText(context, "Could not create the game.", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.could_not_create_game), Toast.LENGTH_SHORT).show()
                             } finally {
                                 isCreatingGame = false
                             }
@@ -419,10 +423,7 @@ fun FriendsScreenPreview() {
             playerName = "Name",
             onOpenScanner = {},
             onBack = {},
-            previewFriends = listOf(
-                FriendProfile("A1B2C3D4", "Alice"),
-                FriendProfile("E5F6G7H8", "Bob")
-            )
+            previewFriends = emptyList(),
         )
     }
 }

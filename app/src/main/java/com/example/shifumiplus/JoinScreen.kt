@@ -32,13 +32,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import com.example.shifumiplus.R
 import android.widget.Toast
 import com.example.shifumiplus.FriendsStore
 import com.example.shifumiplus.GameInvite
 import com.example.shifumiplus.data.FirestoreRepository
 import com.example.shifumiplus.ui.LoadingScreen
 import com.example.shifumiplus.ui.theme.BackgroundColor
-import com.example.shifumiplus.ui.theme.Bronson
+import com.example.shifumiplus.ui.theme.LocalDisplayFont
 import com.example.shifumiplus.ui.theme.InvitationButton
 import com.example.shifumiplus.ui.theme.MenuButton
 import com.example.shifumiplus.ui.theme.ShiFuMiPlusTheme
@@ -72,7 +74,7 @@ fun JoinScreen(
                             } catch (_: Exception) {
                                 Toast.makeText(
                                     context,
-                                    "Could not remove an expired invitation.",
+                                    context.getString(R.string.could_not_remove_expired_invitation),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -84,7 +86,7 @@ fun JoinScreen(
                 expiredInviteIds = expiredIds
                 invites = validInvites
             } catch (_: Exception) {
-                Toast.makeText(context, "Could not check invitations.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.could_not_check_invitations), Toast.LENGTH_SHORT).show()
             } finally {
                 isCheckingInvites = false
                 listenForInvites = true
@@ -102,7 +104,7 @@ fun JoinScreen(
                     invites = updated.filterNot { it.id in expiredInviteIds }
                 },
                 onError = {
-                    Toast.makeText(context, "Could not load invitations.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.could_not_load_invitations), Toast.LENGTH_SHORT).show()
                 }
             )
         }
@@ -110,7 +112,7 @@ fun JoinScreen(
     }
 
     if (isCheckingInvites) {
-        LoadingScreen(text = "Boom...")
+        LoadingScreen(text = stringResource(R.string.checking_invitations))
         return
     }
 
@@ -127,10 +129,10 @@ fun JoinScreen(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                "Entrer l'ID du Jeu",
+                stringResource(R.string.enter_game_id),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = Bronson,
+                fontFamily = LocalDisplayFont.current,
                 color = MaterialTheme.colorScheme.secondary
             )
             Spacer(modifier = Modifier.height(5.dp))
@@ -147,29 +149,29 @@ fun JoinScreen(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
-                    fontFamily = Bronson,
+                    fontFamily = LocalDisplayFont.current,
                     color = MaterialTheme.colorScheme.secondary
                 )
             )
             MenuButton(
-                "Rejoindre",
+                stringResource(R.string.join),
                 { if (id.isNotBlank()) onJoin(id.trim()) },
                 id.length == 6
             )
             Text(
-                text = "Invitations",
+                text = stringResource(R.string.invitations),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 16.dp),
                 textAlign = TextAlign.Start,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = Bronson,
+                fontFamily = LocalDisplayFont.current,
                 color = MaterialTheme.colorScheme.secondary
             )
             if (invites.isEmpty()) {
                 Text(
-                    text = "Pas d'invitation pour l'instant",
+                    text = stringResource(R.string.no_invitations_yet),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 4.dp),
@@ -184,7 +186,7 @@ fun JoinScreen(
                 ) {
                     invites.forEach { invite ->
                         InvitationButton(
-                            text = "${invite.senderName} veut jouer !",
+                            text = stringResource(R.string.invitation_from, invite.senderName),
                             onPress = { onJoinInvite(invite.gameId, invite.id) }
                         )
                     }

@@ -22,7 +22,7 @@ fun PlayerPP(
     Box(modifier = modifier) {
         Image(
             painter = painterResource(id = R.drawable.face),
-            contentDescription = "Description de l'image",
+            contentDescription = null,
             modifier = modifier
         )
         when (action) {
@@ -30,13 +30,13 @@ fun PlayerPP(
             "Shoot" ->
                 Image(
                     painter = painterResource(id = R.drawable.shoot),
-                    contentDescription = "Description de l'image",
+                    contentDescription = null,
                     modifier = Modifier.align(alignment = Alignment.Center)
                 )
             "DoubleShoot" ->
                 Image(
                     painter = painterResource(id = R.drawable.doubleshoot),
-                    contentDescription = "Description de l'image",
+                    contentDescription = null,
                     modifier = Modifier.align(alignment = Alignment.Center)
                 )
             else -> Row(
@@ -52,7 +52,7 @@ fun PlayerPP(
                         "BrokenShield" -> R.drawable.brokenshield
                         else -> R.drawable.stop
                     }),
-                    contentDescription = "Description de l'image",
+                    contentDescription = null,
                     modifier = Modifier.fillMaxSize(0.4f)
                 )
             }
@@ -61,7 +61,7 @@ fun PlayerPP(
         if (blocked) {
             Image(
                 painter = painterResource(id = R.drawable.stop),
-                contentDescription = "Description de l'image",
+                contentDescription = null,
                 modifier = Modifier
                     .fillMaxWidth(0.6f)
                     .align(alignment = Alignment.Center)

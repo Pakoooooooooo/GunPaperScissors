@@ -9,6 +9,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -17,6 +19,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun MenuButton(text: String, onPress: () -> Unit, enabled: Boolean = true) {
+    val fontSize = remember(text) { mutableFloatStateOf(20f) }
     Button(
         onClick = onPress,
         shape = RoundedCornerShape(15.dp),
@@ -29,11 +32,18 @@ fun MenuButton(text: String, onPress: () -> Unit, enabled: Boolean = true) {
         enabled = enabled
     ) {
         Text(
-            text,
+            text = text,
             color = DarkGrey,
-            fontSize = 20.sp,
+            fontSize = fontSize.floatValue.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = Bronson
+            fontFamily = LocalDisplayFont.current,
+            maxLines = 1,
+            softWrap = false,
+            onTextLayout = { result ->
+                if (result.didOverflowWidth && fontSize.floatValue > 8f) {
+                    fontSize.floatValue = (fontSize.floatValue - 0.5f).coerceAtLeast(8f)
+                }
+            }
         )
     }
 }

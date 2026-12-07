@@ -19,11 +19,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.shifumiplus.ui.theme.BackgroundColor
-import com.example.shifumiplus.ui.theme.Bronson
+import com.example.shifumiplus.ui.theme.LocalDisplayFont
 import com.example.shifumiplus.ui.theme.MenuButton
 import com.example.shifumiplus.ui.theme.ShiFuMiPlusTheme
+import com.example.shifumiplus.R
 
 @Composable
 fun FinalRankingScreen(ranking: List<String>, onReplay: () -> Unit, onFinish: () -> Unit) {
@@ -42,10 +44,10 @@ fun FinalRankingScreen(ranking: List<String>, onReplay: () -> Unit, onFinish: ()
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    "Classement final",
+                    stringResource(R.string.final_ranking),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = Bronson,
+                    fontFamily = LocalDisplayFont.current,
                     color = MaterialTheme.colorScheme.secondary
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -62,9 +64,9 @@ fun FinalRankingScreen(ranking: List<String>, onReplay: () -> Unit, onFinish: ()
                 }
                 Spacer(modifier = Modifier.height(24.dp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    MenuButton("Rejouer", onReplay)
+                    MenuButton(stringResource(R.string.play_again), onReplay)
                     Spacer(modifier = Modifier.height(12.dp))
-                    MenuButton("Terminer", onFinish)
+                    MenuButton(stringResource(R.string.finish), onFinish)
                 }
             }
         }

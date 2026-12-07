@@ -10,6 +10,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
@@ -49,15 +51,27 @@ fun ShiFuMiPlusTheme(
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
+    val language = LocalConfiguration.current.locales[0]?.language.orEmpty()
+    val displayFont = when {
+        language == "ar" -> Lalezar
+        language in setOf("de", "ru", "uk", "tr", "pl", "el") -> Noto
+        else -> Bronson
+    }
+    val layoutDirection = if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
+    CompositionLocalProvider(
+        LocalDisplayFont provides displayFont,
+        androidx.compose.ui.platform.LocalLayoutDirection provides layoutDirection
     ) {
-        // Force default text/content color to secondary from the color scheme
-        CompositionLocalProvider(LocalContentColor provides colorScheme.secondary) {
-            Surface(modifier = Modifier.fillMaxSize(), color = colorScheme.background) {
-                content()
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+        ) {
+            // Force default text/content color to secondary from the color scheme
+            CompositionLocalProvider(LocalContentColor provides colorScheme.secondary) {
+                Surface(modifier = Modifier.fillMaxSize(), color = colorScheme.background) {
+                    content()
+                }
             }
         }
     }

@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.example.shifumiplus.R
 import androidx.compose.ui.Modifier
 import com.example.shifumiplus.FinalRankingScreen
 import com.example.shifumiplus.presentation.MainViewModel
@@ -19,6 +21,8 @@ fun AppRoot(
     uiState: MainViewModel.UiState,
     playerWins: Map<String, Int>,
     onNameConfirm: (String) -> Unit,
+    onLanguageSelected: (String) -> Unit,
+    selectedLanguage: String,
     onCreateGame: () -> Unit,
     onJoinRequest: (String) -> Unit,
     onJoinInviteRequest: (gameId: String, inviteId: String) -> Unit,
@@ -60,7 +64,12 @@ fun AppRoot(
     ) {
         when (uiState.screen) {
             is MainViewModel.Screen.Name -> {
-                NameScreen(initial = uiState.playerName ?: "", onConfirm = onNameConfirm)
+                NameScreen(
+                    initial = uiState.playerName ?: "",
+                    selectedLanguage = selectedLanguage,
+                    onLanguageSelected = onLanguageSelected,
+                    onConfirm = onNameConfirm
+                )
             }
             is MainViewModel.Screen.MainMenu -> {
                 MainMenuScreen(onNewGame = onCreateGame, onJoin = onNavigateToJoin, onFriends = onNavigateToFriends)
@@ -73,10 +82,10 @@ fun AppRoot(
                 )
             }
             is MainViewModel.Screen.GameCreateLoading -> {
-                LoadingScreen(text = "Creating game...")
+                LoadingScreen(text = stringResource(R.string.creating_game))
             }
             is MainViewModel.Screen.GameJoinLoading -> {
-                LoadingScreen(text = "Joining game...")
+                LoadingScreen(text = stringResource(R.string.joining_game))
             }
             is MainViewModel.Screen.Lobby -> {
                 LobbyScreen(

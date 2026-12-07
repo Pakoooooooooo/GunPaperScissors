@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import com.example.shifumiplus.R
 import com.example.shifumiplus.domain.PlayerState
 import com.example.shifumiplus.ui.ActionButton
@@ -33,7 +34,7 @@ import com.example.shifumiplus.ui.theme.ActionGreenTame
 import com.example.shifumiplus.ui.theme.ActionRed
 import com.example.shifumiplus.ui.theme.BackgroundColor
 import com.example.shifumiplus.ui.theme.Black
-import com.example.shifumiplus.ui.theme.Bronson
+import com.example.shifumiplus.ui.theme.LocalDisplayFont
 import com.example.shifumiplus.ui.theme.DarkGrey
 import com.example.shifumiplus.ui.theme.LiteGrey
 import com.example.shifumiplus.ui.theme.ShiFuMiPlusTheme
@@ -347,7 +348,7 @@ fun GameScreen(
 
                     if (isAnimating && j in showShields) Image(
                         painter = painterResource(id = R.drawable.topsideshield),
-                        contentDescription = "Description de l'image",
+                        contentDescription = null,
                         modifier = Modifier
                             .height(if (players.size <= 7) 20.dp else 15.dp)
                             .offset(shieldX.dp, shieldY.dp)
@@ -356,7 +357,7 @@ fun GameScreen(
                     )
                     else if (isAnimating && j in showSuperShields) Image(
                         painter = painterResource(id = R.drawable.topsidesupershield),
-                        contentDescription = "Description de l'image",
+                        contentDescription = null,
                         modifier = Modifier
                             .height(if (players.size <= 7) 20.dp else 15.dp)
                             .offset(shieldX.dp, shieldY.dp)
@@ -392,7 +393,7 @@ fun GameScreen(
                                             isAnimatingStops -> R.drawable.stop
                                             else -> R.drawable.bullet
                                         }),
-                                        contentDescription = "Description de l'image",
+                                        contentDescription = null,
                                         modifier = Modifier
                                             .height(
                                                 when {
@@ -421,7 +422,7 @@ fun GameScreen(
 
                             Image(
                                 painter = painterResource(id = R.drawable.bombe),
-                                contentDescription = "Description de l'image",
+                                contentDescription = null,
                                 modifier = Modifier
                                     .height(30.dp)
                                     .offset(bulletX.dp, bulletY.dp)
@@ -434,7 +435,7 @@ fun GameScreen(
                         if (curBombThrower == j) {
                             Image(
                                 painter = painterResource(id = R.drawable.blow),
-                                contentDescription = "Description de l'image",
+                                contentDescription = null,
                                 modifier = Modifier
                                     .height((bulletRelativePos.value * 2).dp)
                                     .align(Alignment.Center),
@@ -447,7 +448,7 @@ fun GameScreen(
                             val bulletY = y - 15 - bulletRelativePos.value/9
                             Image(
                                 painter = painterResource(id = R.drawable.reload),
-                                contentDescription = "Description de l'image",
+                                contentDescription = null,
                                 modifier = Modifier
                                     .height(30.dp)
                                     .offset(bulletX.dp, bulletY.dp)
@@ -475,10 +476,10 @@ fun GameScreen(
                     }
                     else if (myChoice == null) {
                         Text(
-                            "Que vas tu faire :",
+                            stringResource(R.string.what_will_you_do),
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
-                            fontFamily = Bronson,
+                            fontFamily = LocalDisplayFont.current,
                             color = MaterialTheme.colorScheme.secondary
                         )
                         Spacer(modifier = Modifier.height(10.dp))
@@ -544,21 +545,21 @@ fun GameScreen(
                         else {
                             Text(
                                 when (targetMode) {
-                                    "Shoot" -> "Clique sur le joueur cible."
-                                    "Double" -> "Clique sur les deux joueurs cibles. (tu peux choisir le même joueur)"
-                                    "Block" -> "Clique sur le joueur à bloquer."
-                                    else -> "Choisis une cible"
+                                    "Shoot" -> stringResource(R.string.tap_target_player)
+                                    "Double" -> stringResource(R.string.tap_two_target_players)
+                                    "Block" -> stringResource(R.string.tap_player_to_block)
+                                    else -> stringResource(R.string.choose_a_target)
                                 }, color = MaterialTheme.colorScheme.secondary
                             )
                         }
                     }
                     else {
                         Text(
-                            "En attente des autres joueurs...",
+                            stringResource(R.string.waiting_for_other_players),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
-                            fontFamily = Bronson,
+                            fontFamily = LocalDisplayFont.current,
                             color = MaterialTheme.colorScheme.secondary
                         )
                         Spacer(modifier = Modifier.height(10.dp))
@@ -660,7 +661,7 @@ fun GameScreen(
             }
 
             Text(
-                text = "  Id : $gameId",
+                text = stringResource(R.string.game_id_label, gameId),
                 fontSize = 14.sp,
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.secondary,

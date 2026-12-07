@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.BaselineShift
@@ -43,7 +44,7 @@ fun MainMenuScreen(onNewGame: () -> Unit, onJoin: () -> Unit, onFriends: () -> U
             horizontalAlignment = Alignment.CenterHorizontally){
             Image(
                 painter = painterResource(id = R.drawable.title),
-                contentDescription = "Description de l'image",
+                contentDescription = null,
                 modifier = Modifier
             )
             Spacer(modifier = Modifier.height(60.dp))
@@ -54,11 +55,11 @@ fun MainMenuScreen(onNewGame: () -> Unit, onJoin: () -> Unit, onFriends: () -> U
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                MenuButton("Nouvelle Partie", onNewGame)
+                MenuButton(stringResource(R.string.new_game), onNewGame)
                 Spacer(modifier = Modifier.height(10.dp))
-                MenuButton("Rejoindre", onJoin)
+                MenuButton(stringResource(R.string.join), onJoin)
                 Spacer(modifier = Modifier.height(10.dp))
-                MenuButton("Amis", onFriends)
+                MenuButton(stringResource(R.string.friends), onFriends)
             }
             Spacer(modifier = Modifier.height(120.dp))
         }

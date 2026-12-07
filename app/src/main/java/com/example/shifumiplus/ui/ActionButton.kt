@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.shifumiplus.R
@@ -58,7 +59,18 @@ fun ActionButton(
         ) {
             Image(
                 painter = painterResource(id = icon),
-                contentDescription = "Description de l'image",
+                contentDescription = stringResource(
+                    when (icon) {
+                        R.drawable.reload -> R.string.action_reload
+                        R.drawable.shield -> R.string.action_protect
+                        R.drawable.shoot -> R.string.action_shoot
+                        R.drawable.doubleshoot -> R.string.action_double_shoot
+                        R.drawable.supershield -> R.string.action_super_protect
+                        R.drawable.bombe -> R.string.action_bomb
+                        R.drawable.stop -> R.string.action_block
+                        else -> R.string.game_action
+                    }
+                ),
                 alpha = if(enabled) 1f else 0.5f,
                 modifier = Modifier
                     .height(60.dp)

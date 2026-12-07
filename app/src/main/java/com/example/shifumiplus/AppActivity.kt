@@ -1,6 +1,7 @@
 package com.example.shifumiplus
 
 import android.content.Intent
+import android.content.Context
 import android.os.Bundle
 import android.widget.Toast
 import androidx.compose.ui.graphics.toArgb
@@ -15,6 +16,7 @@ import androidx.compose.runtime.SideEffect
 import com.example.shifumiplus.data.FirestoreRepository
 import com.example.shifumiplus.presentation.MainViewModel
 import com.example.shifumiplus.ui.AppRoot
+import com.example.shifumiplus.R
 import com.example.shifumiplus.ui.theme.ShiFuMiPlusTheme
 import androidx.core.content.edit
 import androidx.core.view.WindowCompat
@@ -31,6 +33,10 @@ class AppActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
     private var isGameScreenVisible = false
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,11 +74,16 @@ class AppActivity : ComponentActivity() {
                 AppRoot(
                     uiState = state,
                     playerWins = playerWins,
+                    selectedLanguage = AppLanguage.selectedLanguage(this@AppActivity),
                     onNameConfirm = { name ->
                         val id = prefs.getString("player_id", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").uppercase().take(8)
                         prefs.edit { putString("player_name", name); putString("player_id", id) }
                         viewModel.setPlayer(name, id)
                         viewModel.navigateTo(MainViewModel.Screen.MainMenu)
+                    },
+                    onLanguageSelected = { languageTag ->
+                        prefs.edit { putString(AppLanguage.PREFERENCE_KEY, languageTag) }
+                        recreate()
                     },
                     onCreateGame = { viewModel.createGame() },
                     onJoinRequest = { id -> viewModel.joinGame(id) },
@@ -87,13 +98,13 @@ class AppActivity : ComponentActivity() {
                                                 FriendsStore.deleteGameInvite(playerId, inviteId)
                                                 Toast.makeText(
                                                     this@AppActivity,
-                                                    "Cette partie n'existe plus. Invitation supprimée.",
+                                                    getString(R.string.invited_game_missing),
                                                     Toast.LENGTH_SHORT
                                                 ).show()
                                             }
                                             null -> Toast.makeText(
                                                 this@AppActivity,
-                                                "Impossible de vérifier cette invitation.",
+                                                getString(R.string.could_not_verify_invitation),
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                             true -> Unit
@@ -101,7 +112,7 @@ class AppActivity : ComponentActivity() {
                                     } catch (_: Exception) {
                                         Toast.makeText(
                                             this@AppActivity,
-                                            "Impossible de vérifier cette invitation.",
+                                            getString(R.string.could_not_verify_invitation),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     }
@@ -132,7 +143,7 @@ class AppActivity : ComponentActivity() {
                             if (!markedFinished) {
                                 Toast.makeText(
                                     this@AppActivity,
-                                    "Impossible d'enregistrer que vous avez terminé.",
+                                    getString(R.string.could_not_mark_finished),
                                     Toast.LENGTH_LONG
                                 ).show()
                             }
@@ -141,8 +152,8 @@ class AppActivity : ComponentActivity() {
                     onReplayGame = {
                         viewModel.replayGame { replayed, invitesSent ->
                             val message = when {
-                                !replayed -> "Impossible de relancer la partie."
-                                !invitesSent -> "Partie relancée, mais les invitations n'ont pas pu être envoyées."
+                                !replayed -> getString(R.string.could_not_restart_game)
+                                !invitesSent -> getString(R.string.restarted_but_invites_failed)
                                 else -> null
                             }
                             message?.let {
