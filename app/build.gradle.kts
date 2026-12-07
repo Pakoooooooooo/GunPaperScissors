@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.shifumiplus"
+    namespace = "com.pamage.gunpaperscissors"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.shifumiplus"
+        applicationId = "com.pamage.gunpaperscissors"
         minSdk = 25
         targetSdk = 36
         versionCode = 1
