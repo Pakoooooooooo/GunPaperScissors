@@ -25,7 +25,6 @@ import com.pamage.gunpaperscissors.ui.theme.BackgroundColor
 import com.pamage.gunpaperscissors.ui.theme.LocalDisplayFont
 import com.pamage.gunpaperscissors.ui.theme.MenuButton
 import com.pamage.gunpaperscissors.ui.theme.ShiFuMiPlusTheme
-import com.pamage.gunpaperscissors.R
 
 @Composable
 fun FinalRankingScreen(ranking: List<String>, onReplay: () -> Unit, onFinish: () -> Unit) {

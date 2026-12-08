@@ -16,7 +16,6 @@ import androidx.compose.runtime.SideEffect
 import com.pamage.gunpaperscissors.data.FirestoreRepository
 import com.pamage.gunpaperscissors.presentation.MainViewModel
 import com.pamage.gunpaperscissors.ui.AppRoot
-import com.pamage.gunpaperscissors.R
 import com.pamage.gunpaperscissors.ui.theme.ShiFuMiPlusTheme
 import androidx.core.content.edit
 import androidx.core.view.WindowCompat
