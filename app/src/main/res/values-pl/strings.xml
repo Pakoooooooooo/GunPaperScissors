@@ -39,6 +39,7 @@
     <string name="copy_friend_code">Kopiuj kod znajomego</string>
     <string name="delete">Usuń</string>
     <string name="add_friend">Dodaj znajomego</string>
+    <string name="friend_limit_message">Liczba znajomych jest ograniczona do trzech. W przyszłych wersjach limit zostanie zniesiony.</string>
     <string name="no_friends_yet">Nie masz jeszcze znajomych</string>
     <string name="could_not_create_game">Nie udało się utworzyć gry.</string>
     <string name="could_not_send_all_invitations">Nie udało się wysłać wszystkich zaproszeń.</string>

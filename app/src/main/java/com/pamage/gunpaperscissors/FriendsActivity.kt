@@ -36,6 +36,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -67,6 +68,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.pamage.gunpaperscissors.ui.PlayerPP
 import com.pamage.gunpaperscissors.ui.theme.BackgroundColor
+import com.pamage.gunpaperscissors.ui.theme.ActionRed
 import com.pamage.gunpaperscissors.ui.theme.LocalDisplayFont
 import com.pamage.gunpaperscissors.ui.theme.DarkGrey
 import com.pamage.gunpaperscissors.ui.theme.MenuButton
@@ -129,6 +131,7 @@ fun FriendsScreen(
         mutableStateOf(previewSelectedFriendIds)
     }
     var isCreatingGame by remember { mutableStateOf(false) }
+    var showFriendLimitDialog by remember { mutableStateOf(false) }
     val qrBitmap = remember(playerId, playerName) { generateQrBitmap(
 FriendsStore.encodeCurrentUser(playerId, playerName),
 foreground,
@@ -266,7 +269,16 @@ onDispose {
                 )
                 if (!editMode) {
                     IconButton(
-                        onClick = onOpenScanner,
+                        onClick = {
+                            if (
+                                BuildConfig.FRIEND_LIMIT_ENABLED &&
+                                friends.size >= 3
+                            ) {
+                                showFriendLimitDialog = true
+                            } else {
+                                onOpenScanner()
+                            }
+                        },
                         modifier = Modifier.align(Alignment.CenterEnd)
                     ) {
                         Image(
@@ -276,6 +288,30 @@ onDispose {
                         )
                     }
                 }
+            }
+
+            if (showFriendLimitDialog) {
+                AlertDialog(
+                    onDismissRequest = { showFriendLimitDialog = false },
+                    text = {
+                        Text(
+                            stringResource(R.string.friend_limit_message),
+                            color = ActionRed
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = { showFriendLimitDialog = false },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = BackgroundColor
+                            )
+                        ) {
+                            Text(stringResource(R.string.ok), color = ActionRed)
+                        }
+                    },
+                    containerColor = DarkGrey,
+                    textContentColor = ActionRed
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))

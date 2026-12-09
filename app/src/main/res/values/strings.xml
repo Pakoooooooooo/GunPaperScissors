@@ -42,6 +42,7 @@
     <string name="copy_friend_code">Copy friend code</string>
     <string name="delete">Delete</string>
     <string name="add_friend">Add a friend</string>
+    <string name="friend_limit_message">The number of friends is limited to three. It will become unlimited in future versions.</string>
     <string name="no_friends_yet">No friends yet</string>
     <string name="could_not_create_game">Could not create the game.</string>
     <string name="could_not_send_all_invitations">Could not send all game invitations.</string>

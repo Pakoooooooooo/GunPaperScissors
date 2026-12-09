@@ -22,10 +22,12 @@ android {
     buildTypes {
         debug {
             buildConfigField("boolean", "DEBUG_TOOLS", "true")
+            buildConfigField("boolean", "FRIEND_LIMIT_ENABLED", "false")
         }
         release {
             isMinifyEnabled = false
             buildConfigField("boolean", "DEBUG_TOOLS", "false")
+            buildConfigField("boolean", "FRIEND_LIMIT_ENABLED", "true")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -35,6 +37,7 @@ android {
             initWith(getByName("release"))
             matchingFallbacks += listOf("release")
             buildConfigField("boolean", "DEBUG_TOOLS", "true")
+            buildConfigField("boolean", "FRIEND_LIMIT_ENABLED", "false")
         }
     }
     compileOptions {

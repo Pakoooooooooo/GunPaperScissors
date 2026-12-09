@@ -39,6 +39,7 @@
     <string name="copy_friend_code">స్నేహితుడి కోడ్‌ను కాపీ చేయండి</string>
     <string name="delete">తొలగించండి</string>
     <string name="add_friend">స్నేహితుడిని జోడించండి</string>
+    <string name="friend_limit_message">స్నేహితుల సంఖ్య మూడుకు పరిమితం. రాబోయే వెర్షన్‌లలో ఈ పరిమితి తొలగించబడుతుంది.</string>
     <string name="no_friends_yet">ఇంకా స్నేహితులు లేరు</string>
     <string name="could_not_create_game">ఆటను సృష్టించలేకపోయాం.</string>
     <string name="could_not_send_all_invitations">అన్ని ఆట ఆహ్వానాలను పంపలేకపోయాం.</string>

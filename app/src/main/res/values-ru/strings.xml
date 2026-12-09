@@ -39,6 +39,7 @@
     <string name="copy_friend_code">Скопировать код друга</string>
     <string name="delete">Удалить</string>
     <string name="add_friend">Добавить друга</string>
+    <string name="friend_limit_message">Количество друзей ограничено тремя. В будущих версиях ограничение будет снято.</string>
     <string name="no_friends_yet">Пока нет друзей</string>
     <string name="could_not_create_game">Не удалось создать игру.</string>
     <string name="could_not_send_all_invitations">Не удалось отправить все приглашения.</string>
