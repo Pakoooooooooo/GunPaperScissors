@@ -43,7 +43,7 @@
     <string name="could_not_create_game">Permainan tidak dapat dibuat.</string>
     <string name="could_not_send_all_invitations">Semua undangan permainan tidak dapat dikirim.</string>
     <string name="scan_a_qr_code">Pindai kode QR</string>
-    <string name="friend_id_placeholder">IDIDIDID|name</string>
+    <string name="friend_id_placeholder">ID</string>
     <string name="ok">OK</string>
     <string name="cancel">Batal</string>
     <string name="could_not_remove_expired_invitation">Undangan yang kedaluwarsa tidak dapat dihapus.</string>

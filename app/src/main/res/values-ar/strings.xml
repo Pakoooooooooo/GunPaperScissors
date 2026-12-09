@@ -43,7 +43,7 @@
     <string name="could_not_create_game">تعذّر إنشاء اللعبة.</string>
     <string name="could_not_send_all_invitations">تعذّر إرسال جميع دعوات اللعبة.</string>
     <string name="scan_a_qr_code">امسح رمز QR</string>
-    <string name="friend_id_placeholder">IDIDIDID|name</string>
+    <string name="friend_id_placeholder">ID</string>
     <string name="ok">حسنًا</string>
     <string name="cancel">إلغاء</string>
     <string name="could_not_remove_expired_invitation">تعذّر حذف دعوة منتهية الصلاحية.</string>

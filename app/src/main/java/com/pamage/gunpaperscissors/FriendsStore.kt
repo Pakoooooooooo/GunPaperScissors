@@ -47,6 +47,24 @@ object FriendsStore {
     fun encodeCurrentUser(playerId: String, playerName: String): String =
         FriendProfile(playerId, playerName).encode()
 
+    suspend fun registerUserProfile(profile: FriendProfile) {
+        db.collection(FRIENDS_COLLECTION)
+            .document(profile.id)
+            .set(mapOf("name" to profile.name), SetOptions.merge())
+            .await()
+    }
+
+    suspend fun findUserProfile(playerId: String): FriendProfile? {
+        if (playerId.length != 8 || !playerId.all { it.isLetterOrDigit() }) return null
+
+        val snapshot = db.collection(FRIENDS_COLLECTION)
+            .document(playerId)
+            .get(Source.SERVER)
+            .await()
+        val name = snapshot.getString("name")?.takeIf { it.isNotBlank() } ?: return null
+        return FriendProfile(playerId, name)
+    }
+
     fun getFriends(context: Context, playerId: String): List<FriendProfile> {
         val set = prefs(context).getStringSet("friends_$playerId", emptySet()) ?: emptySet()
         return set.mapNotNull { FriendProfile.decode(it) }
@@ -159,10 +177,22 @@ object FriendsStore {
 
         try {
             db.collection(FRIENDS_COLLECTION).document(currentUser.id)
-                .set(mapOf("friends" to myUpdatedList.map { mapOf("id" to it.id, "name" to it.name) }), SetOptions.merge())
+                .set(
+                    mapOf(
+                        "name" to currentUser.name,
+                        "friends" to myUpdatedList.map { mapOf("id" to it.id, "name" to it.name) }
+                    ),
+                    SetOptions.merge()
+                )
                 .await()
             db.collection(FRIENDS_COLLECTION).document(friend.id)
-                .set(mapOf("friends" to friendUpdatedList.map { mapOf("id" to it.id, "name" to it.name) }), SetOptions.merge())
+                .set(
+                    mapOf(
+                        "name" to friend.name,
+                        "friends" to friendUpdatedList.map { mapOf("id" to it.id, "name" to it.name) }
+                    ),
+                    SetOptions.merge()
+                )
                 .await()
         } catch (_: Exception) {
             // Fallback local-only if Firestore is temporarily unavailable.

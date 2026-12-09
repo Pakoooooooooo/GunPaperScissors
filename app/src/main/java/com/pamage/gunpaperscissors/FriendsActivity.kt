@@ -15,6 +15,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -194,21 +195,24 @@ onDispose {
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Button(
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent
-                ),
-                onClick = {
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    val clip = ClipData.newPlainText("friend_code", FriendsStore.encodeCurrentUser(playerId, playerName))
-                    clipboard.setPrimaryClip(clip)
-                },
-                elevation = null
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = playerId,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontFamily = LocalDisplayFont.current,
+                    fontSize = 20.sp,
+                )
                 Image(
                     painter = painterResource(id = R.drawable.copy),
                     contentDescription = stringResource(R.string.copy_friend_code),
-                    modifier = Modifier.height(25.dp)
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clickable {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            val clip = ClipData.newPlainText("friend_id", playerId)
+                            clipboard.setPrimaryClip(clip)
+                        }
+                        .padding(8.dp)
                 )
             }
 

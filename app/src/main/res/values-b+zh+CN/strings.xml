@@ -43,7 +43,7 @@
     <string name="could_not_create_game">无法创建游戏。</string>
     <string name="could_not_send_all_invitations">无法发送所有游戏邀请。</string>
     <string name="scan_a_qr_code">扫描二维码</string>
-    <string name="friend_id_placeholder">IDIDIDID|name</string>
+    <string name="friend_id_placeholder">ID</string>
     <string name="ok">确定</string>
     <string name="cancel">取消</string>
     <string name="could_not_remove_expired_invitation">无法删除已过期的邀请。</string>

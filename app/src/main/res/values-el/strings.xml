@@ -43,7 +43,7 @@
     <string name="could_not_create_game">Δεν ήταν δυνατή η δημιουργία του παιχνιδιού.</string>
     <string name="could_not_send_all_invitations">Δεν ήταν δυνατή η αποστολή όλων των προσκλήσεων.</string>
     <string name="scan_a_qr_code">Σάρωσε έναν κωδικό QR</string>
-    <string name="friend_id_placeholder">IDIDIDID|name</string>
+    <string name="friend_id_placeholder">ID</string>
     <string name="ok">OK</string>
     <string name="cancel">Ακύρωση</string>
     <string name="could_not_remove_expired_invitation">Δεν ήταν δυνατή η αφαίρεση μιας πρόσκλησης που έληξε.</string>

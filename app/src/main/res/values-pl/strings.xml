@@ -43,7 +43,7 @@
     <string name="could_not_create_game">Nie udało się utworzyć gry.</string>
     <string name="could_not_send_all_invitations">Nie udało się wysłać wszystkich zaproszeń.</string>
     <string name="scan_a_qr_code">Zeskanuj kod QR</string>
-    <string name="friend_id_placeholder">IDIDIDID|name</string>
+    <string name="friend_id_placeholder">ID</string>
     <string name="ok">OK</string>
     <string name="cancel">Anuluj</string>
     <string name="could_not_remove_expired_invitation">Nie udało się usunąć wygasłego zaproszenia.</string>

@@ -43,7 +43,7 @@
     <string name="could_not_create_game">ఆటను సృష్టించలేకపోయాం.</string>
     <string name="could_not_send_all_invitations">అన్ని ఆట ఆహ్వానాలను పంపలేకపోయాం.</string>
     <string name="scan_a_qr_code">QR కోడ్‌ను స్కాన్ చేయండి</string>
-    <string name="friend_id_placeholder">IDIDIDID|name</string>
+    <string name="friend_id_placeholder">ID</string>
     <string name="ok">సరే</string>
     <string name="cancel">రద్దు చేయండి</string>
     <string name="could_not_remove_expired_invitation">గడువు ముగిసిన ఆహ్వానాన్ని తొలగించలేకపోయాం.</string>

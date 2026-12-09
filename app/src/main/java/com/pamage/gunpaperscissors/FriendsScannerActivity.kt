@@ -11,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.camera.core.CameraSelector
@@ -39,6 +41,7 @@ import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,6 +74,7 @@ class FriendsScannerActivity : ComponentActivity() {
 
     private var cameraPreviewView: PreviewView? = null
     private var scannedProfile by mutableStateOf<FriendProfile?>(null)
+    private var isManualLookupInProgress by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -80,16 +84,36 @@ class FriendsScannerActivity : ComponentActivity() {
             ShiFuMiPlusTheme {
                 FriendsScannerScreen(
                     scannedProfile = scannedProfile,
+                    isManualLookupInProgress = isManualLookupInProgress,
                     onPreviewReady = { previewView ->
                         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
                             startCamera(previewView)
                         }
                     },
                     onManualLookup = { rawId ->
-                        val candidate = rawId.trim()
-                        val parts = candidate.split("|", limit = 2)
-                        if (parts.size == 2 && parts[0].length == 8 && parts[0].all { it.isLetterOrDigit() } && parts[1].isNotBlank()) {
-                            scannedProfile = FriendProfile(parts[0], parts[1])
+                        scannedProfile = null
+                        isManualLookupInProgress = true
+                        lifecycleScope.launch {
+                            try {
+                                val profile = FriendsStore.findUserProfile(rawId.trim())
+                                if (profile == null) {
+                                    Toast.makeText(
+                                        this@FriendsScannerActivity,
+                                        R.string.friend_not_found,
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                } else {
+                                    scannedProfile = profile
+                                }
+                            } catch (_: Exception) {
+                                Toast.makeText(
+                                    this@FriendsScannerActivity,
+                                    R.string.friend_lookup_failed,
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } finally {
+                                isManualLookupInProgress = false
+                            }
                         }
                     },
                     onAccept = {
@@ -184,13 +208,13 @@ fun FriendsScannerScreen(
     onPreviewReady: (PreviewView) -> Unit,
     onManualLookup: (String) -> Unit,
     onAccept: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    isManualLookupInProgress: Boolean = false
 ) {
     var manualId by remember { mutableStateOf("") }
     val isManualIdValid = run {
         val raw = manualId.trim()
-        val parts = raw.split("|", limit = 2)
-        parts.size == 2 && parts[0].length == 8 && parts[0].all { it.isLetterOrDigit() } && parts[1].isNotBlank()
+        raw.length == 8 && raw.all { it.isLetterOrDigit() }
     }
 
     Box(
@@ -240,8 +264,11 @@ fun FriendsScannerScreen(
         ) {
             OutlinedTextField(
                 value = manualId,
-                onValueChange = { manualId = it },
+                onValueChange = {
+                    if (it.length <= 8) manualId = it.uppercase()
+                },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                 placeholder = { Text(stringResource(R.string.friend_id_placeholder)) },
                 modifier = Modifier.weight(1f)
             )
@@ -254,13 +281,13 @@ fun FriendsScannerScreen(
                         onManualLookup(manualId)
                     }
                 },
-                enabled = isManualIdValid,
+                enabled = isManualIdValid && !isManualLookupInProgress,
                 colors = ButtonDefaults.buttonColors(containerColor = DarkGrey),
                 modifier = Modifier.align(Alignment.CenterVertically)
             ) {
                 Text(
                     text = stringResource(R.string.ok),
-                    color = MaterialTheme.colorScheme.secondary
+                    color = if (isManualIdValid) MaterialTheme.colorScheme.secondary else BackgroundColor
                 )
             }
         }

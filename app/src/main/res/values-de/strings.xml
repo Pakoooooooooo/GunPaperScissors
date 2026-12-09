@@ -43,7 +43,7 @@
     <string name="could_not_create_game">Spiel konnte nicht erstellt werden.</string>
     <string name="could_not_send_all_invitations">Nicht alle Spieleinladungen konnten gesendet werden.</string>
     <string name="scan_a_qr_code">QR-Code scannen</string>
-    <string name="friend_id_placeholder">IDIDIDID|name</string>
+    <string name="friend_id_placeholder">ID</string>
     <string name="ok">OK</string>
     <string name="cancel">Abbrechen</string>
     <string name="could_not_remove_expired_invitation">Abgelaufene Einladung konnte nicht entfernt werden.</string>

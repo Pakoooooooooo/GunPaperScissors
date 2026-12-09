@@ -43,7 +43,7 @@
     <string name="could_not_create_game">गेम नहीं बनाया जा सका।</string>
     <string name="could_not_send_all_invitations">सभी गेम निमंत्रण नहीं भेजे जा सके।</string>
     <string name="scan_a_qr_code">QR कोड स्कैन करें</string>
-    <string name="friend_id_placeholder">IDIDIDID|name</string>
+    <string name="friend_id_placeholder">ID</string>
     <string name="ok">ठीक है</string>
     <string name="cancel">रद्द करें</string>
     <string name="could_not_remove_expired_invitation">समाप्त निमंत्रण हटाया नहीं जा सका।</string>

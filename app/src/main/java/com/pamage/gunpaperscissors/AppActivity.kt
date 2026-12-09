@@ -56,6 +56,7 @@ class AppActivity : ComponentActivity() {
             }
             viewModel.setPlayer(savedName, savedId)
             viewModel.navigateTo(MainViewModel.Screen.MainMenu)
+            publishFriendProfile(savedId, savedName)
         }
         openGameFromIntent(intent)
 
@@ -79,6 +80,7 @@ class AppActivity : ComponentActivity() {
                         prefs.edit { putString("player_name", name); putString("player_id", id) }
                         viewModel.setPlayer(name, id)
                         viewModel.navigateTo(MainViewModel.Screen.MainMenu)
+                        publishFriendProfile(id, name)
                     },
                     onLanguageSelected = { languageTag ->
                         prefs.edit { putString(AppLanguage.PREFERENCE_KEY, languageTag) }
@@ -198,6 +200,20 @@ class AppActivity : ComponentActivity() {
     }
 
     private fun playerWinKey(id: String): String = "player_win_count_${id}"
+
+    private fun publishFriendProfile(playerId: String, playerName: String) {
+        lifecycleScope.launch {
+            try {
+                FriendsStore.registerUserProfile(FriendProfile(playerId, playerName))
+            } catch (_: Exception) {
+                Toast.makeText(
+                    this@AppActivity,
+                    R.string.friend_profile_publish_failed,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
 
     private fun resolveWinners(players: List<com.pamage.gunpaperscissors.domain.PlayerState>): List<String> {
         val alive = players.filter { it.lives > 0 }

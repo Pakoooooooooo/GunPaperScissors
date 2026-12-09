@@ -43,7 +43,7 @@
     <string name="could_not_create_game">No es pot crear la partida.</string>
     <string name="could_not_send_all_invitations">No es poden enviar totes les invitacions.</string>
     <string name="scan_a_qr_code">Escaneja un codi QR</string>
-    <string name="friend_id_placeholder">IDIDIDID|name</string>
+    <string name="friend_id_placeholder">ID</string>
     <string name="ok">D\'acord</string>
     <string name="cancel">Cancel·la</string>
     <string name="could_not_remove_expired_invitation">No es pot suprimir una invitació caducada.</string>

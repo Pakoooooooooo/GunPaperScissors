@@ -43,7 +43,7 @@
     <string name="could_not_create_game">Не вдалося створити гру.</string>
     <string name="could_not_send_all_invitations">Не вдалося надіслати всі запрошення.</string>
     <string name="scan_a_qr_code">Відскануй QR-код</string>
-    <string name="friend_id_placeholder">IDIDIDID|name</string>
+    <string name="friend_id_placeholder">ID</string>
     <string name="ok">OK</string>
     <string name="cancel">Скасувати</string>
     <string name="could_not_remove_expired_invitation">Не вдалося видалити прострочене запрошення.</string>
