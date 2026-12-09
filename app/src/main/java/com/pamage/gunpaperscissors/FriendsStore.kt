@@ -310,11 +310,20 @@ object FriendsStore {
     }
 
     suspend fun deleteGameInvite(playerId: String, inviteId: String) {
-        db.collection(INVITES_COLLECTION)
+        val inviteRef = db.collection(INVITES_COLLECTION)
             .document(playerId)
             .collection("inbox")
             .document(inviteId)
-            .delete()
-            .await()
+        try {
+            inviteRef.delete().await()
+        } catch (deleteError: Exception) {
+            val stillExists = try {
+                inviteRef.get(Source.SERVER).await().exists()
+            } catch (verificationError: Exception) {
+                deleteError.addSuppressed(verificationError)
+                throw deleteError
+            }
+            if (stillExists) throw deleteError
+        }
     }
 }

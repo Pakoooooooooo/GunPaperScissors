@@ -1,17 +1,27 @@
 package com.pamage.gunpaperscissors.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -20,17 +30,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import com.pamage.gunpaperscissors.R
@@ -44,6 +59,9 @@ import com.pamage.gunpaperscissors.ui.theme.LocalDisplayFont
 import com.pamage.gunpaperscissors.ui.theme.InvitationButton
 import com.pamage.gunpaperscissors.ui.theme.MenuButton
 import com.pamage.gunpaperscissors.ui.theme.ShiFuMiPlusTheme
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 @Composable
 fun JoinScreen(
@@ -186,14 +204,95 @@ fun JoinScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     invites.forEach { invite ->
-                        InvitationButton(
+                        SwipeableInvitation(
+                            invite = invite,
                             text = stringResource(R.string.invitation_from, invite.senderName),
-                            onPress = { onJoinInvite(invite.gameId, invite.id) }
+                            onPress = { onJoinInvite(invite.gameId, invite.id) },
+                            onDismiss = {
+                                try {
+                                    FriendsStore.deleteGameInvite(playerId, invite.id)
+                                    invites = invites.filterNot { it.id == invite.id }
+                                    true
+                                } catch (cancellation: CancellationException) {
+                                    throw cancellation
+                                } catch (_: Exception) {
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.could_not_remove_invitation),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    false
+                                }
+                            }
                         )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SwipeableInvitation(
+    invite: GameInvite,
+    text: String,
+    onPress: () -> Unit,
+    onDismiss: suspend () -> Boolean
+) {
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val animatedOffset = remember(invite.id) { Animatable(0f) }
+    var offsetPx by remember(invite.id) { mutableFloatStateOf(0f) }
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(58.dp)
+            .clipToBounds()
+    ) {
+        val widthPx = with(density) { maxWidth.toPx() }
+        val draggableState = rememberDraggableState { delta ->
+            offsetPx = (offsetPx + delta).coerceIn(0f, widthPx)
+        }
+
+        Image(
+            painter = painterResource(R.drawable.bin),
+            contentDescription = null,
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = 12.dp)
+                .size(20.dp)
+        )
+        InvitationButton(
+            modifier = Modifier
+                .offset { IntOffset(offsetPx.roundToInt(), 0) }
+                .draggable(
+                    state = draggableState,
+                    orientation = Orientation.Horizontal,
+                    onDragStarted = {
+                        scope.launch { animatedOffset.stop() }
+                    },
+                    onDragStopped = {
+                        val shouldDismiss = offsetPx >= widthPx * 0.4f
+                        scope.launch {
+                            animatedOffset.snapTo(offsetPx)
+                            animatedOffset.animateTo(
+                                targetValue = if (shouldDismiss) widthPx else 0f,
+                                animationSpec = tween(180)
+                            ) {
+                                offsetPx = value
+                            }
+                            if (shouldDismiss && !onDismiss()) {
+                                animatedOffset.animateTo(0f, tween(180)) {
+                                    offsetPx = value
+                                }
+                            }
+                        }
+                    }
+                ),
+            text = text,
+            onPress = onPress
+        )
     }
 }
 

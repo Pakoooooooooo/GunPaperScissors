@@ -93,12 +93,16 @@ fun MenuButton(
 }
 
 @Composable
-fun InvitationButton(text: String, onPress: () -> Unit) {
+fun InvitationButton(
+    modifier: Modifier = Modifier,
+    text: String,
+    onPress: () -> Unit
+) {
     Button(
         onClick = onPress,
         shape = RoundedCornerShape(15.dp),
         border = BorderStroke(3.dp, DarkGrey),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
             .height(50.dp),
@@ -160,6 +164,7 @@ fun MenuButtonDisabledPreview(){
 @Composable
 fun InvitationButtonPreview(){
     InvitationButton(
+        modifier = Modifier,
         text = "Menu Button",
         {}
     )

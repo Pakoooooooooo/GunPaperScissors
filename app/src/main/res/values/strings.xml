@@ -50,6 +50,7 @@
     <string name="friend_not_found">No player was found with this ID.</string>
     <string name="friend_lookup_failed">Could not look up this player. Check your connection and try again.</string>
     <string name="friend_profile_publish_failed">Could not make your profile available to friends.</string>
+    <string name="could_not_remove_invitation">Could not remove invitation.</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="could_not_remove_expired_invitation">Could not remove an expired invitation.</string>
