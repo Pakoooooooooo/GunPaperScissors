@@ -30,7 +30,12 @@ import com.pamage.gunpaperscissors.ui.theme.MenuButton
 import com.pamage.gunpaperscissors.ui.theme.ShiFuMiPlusTheme
 
 @Composable
-fun MainMenuScreen(onNewGame: () -> Unit, onJoin: () -> Unit, onFriends: () -> Unit = {}) {
+fun MainMenuScreen(
+    onNewGame: () -> Unit,
+    onJoin: () -> Unit,
+    onFriends: () -> Unit = {},
+    invitationCount: Int = 0
+) {
     Box(
         modifier = Modifier
             .background(BackgroundColor)
@@ -57,7 +62,11 @@ fun MainMenuScreen(onNewGame: () -> Unit, onJoin: () -> Unit, onFriends: () -> U
             ) {
                 MenuButton(stringResource(R.string.new_game), onNewGame)
                 Spacer(modifier = Modifier.height(10.dp))
-                MenuButton(stringResource(R.string.join), onJoin)
+                MenuButton(
+                    stringResource(R.string.join),
+                    onJoin,
+                    notifications = invitationCount
+                )
                 Spacer(modifier = Modifier.height(10.dp))
                 MenuButton(stringResource(R.string.friends), onFriends)
             }

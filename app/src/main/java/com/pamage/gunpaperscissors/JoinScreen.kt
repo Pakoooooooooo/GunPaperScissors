@@ -101,7 +101,8 @@ fun JoinScreen(
             FriendsStore.listenToGameInvites(
                 playerId = playerId,
                 onUpdate = { updated ->
-                    invites = updated.filterNot { it.id in expiredInviteIds }
+                    val validInvites = updated.filterNot { it.id in expiredInviteIds }
+                    invites = validInvites
                 },
                 onError = {
                     Toast.makeText(context, context.getString(R.string.could_not_load_invitations), Toast.LENGTH_SHORT).show()

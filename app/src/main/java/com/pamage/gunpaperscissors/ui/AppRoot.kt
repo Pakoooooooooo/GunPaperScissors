@@ -5,16 +5,28 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.pamage.gunpaperscissors.R
 import androidx.compose.ui.Modifier
+import android.widget.Toast
 import com.pamage.gunpaperscissors.FinalRankingScreen
+import com.pamage.gunpaperscissors.FriendsStore
+import com.pamage.gunpaperscissors.data.FirestoreRepository
 import com.pamage.gunpaperscissors.presentation.MainViewModel
 import com.pamage.gunpaperscissors.ui.screens.GameScreen
 import com.pamage.gunpaperscissors.ui.screens.JoinScreen
 import com.pamage.gunpaperscissors.ui.screens.LobbyScreen
 import com.pamage.gunpaperscissors.ui.screens.MainMenuScreen
 import com.pamage.gunpaperscissors.ui.screens.NameScreen
+import com.google.firebase.firestore.ListenerRegistration
+import kotlinx.coroutines.launch
 
 @Composable
 fun AppRoot(
@@ -38,6 +50,71 @@ fun AppRoot(
     // Called by GameScreen when it finished any pending animations (used to delay final ranking)
     onAnimationsCompleted: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var invitationCount by remember(uiState.playerId) { mutableStateOf(0) }
+
+    DisposableEffect(uiState.playerId) {
+        val gameListeners = mutableMapOf<String, ListenerRegistration>()
+        val inviteListener = uiState.playerId
+            ?.takeIf { it.isNotBlank() }
+            ?.let { playerId ->
+                FriendsStore.listenToGameInvites(
+                    playerId = playerId,
+                    onUpdate = { invites ->
+                        invitationCount = invites.size
+                        val inviteIds = invites.mapTo(mutableSetOf()) { it.id }
+                        gameListeners.keys
+                            .filterNot { it in inviteIds }
+                            .forEach { inviteId -> gameListeners.remove(inviteId)?.remove() }
+                        invites.forEach { invite ->
+                            if (invite.id !in gameListeners) {
+                                gameListeners[invite.id] = FirestoreRepository.listenToInviteGame(
+                                    idRaw = invite.gameId,
+                                    onStatusChanged = { status ->
+                                        if (
+                                            status == FirestoreRepository.InviteGameStatus.MISSING ||
+                                            status == FirestoreRepository.InviteGameStatus.FINISHED
+                                        ) {
+                                            scope.launch {
+                                                try {
+                                                    FriendsStore.deleteGameInvite(playerId, invite.id)
+                                                } catch (_: Exception) {
+                                                    Toast.makeText(
+                                                        context,
+                                                        context.getString(R.string.could_not_remove_expired_invitation),
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onError = {
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.could_not_verify_invitation),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                )
+                            }
+                        }
+                    },
+                    onError = {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.could_not_load_invitations),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                )
+            }
+        onDispose {
+            inviteListener?.remove()
+            gameListeners.values.forEach(ListenerRegistration::remove)
+        }
+    }
+
     BackHandler(enabled = true) {
         when (uiState.screen) {
             is MainViewModel.Screen.Name -> onExitRequested()
@@ -72,7 +149,12 @@ fun AppRoot(
                 )
             }
             is MainViewModel.Screen.MainMenu -> {
-                MainMenuScreen(onNewGame = onCreateGame, onJoin = onNavigateToJoin, onFriends = onNavigateToFriends)
+                MainMenuScreen(
+                    onNewGame = onCreateGame,
+                    onJoin = onNavigateToJoin,
+                    onFriends = onNavigateToFriends,
+                    invitationCount = invitationCount
+                )
             }
             is MainViewModel.Screen.Join -> {
                 JoinScreen(

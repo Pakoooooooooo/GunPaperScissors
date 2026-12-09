@@ -36,6 +36,45 @@ object FirestoreRepository {
         }
     }
 
+    fun listenToInviteGame(
+        idRaw: String,
+        onStatusChanged: (InviteGameStatus) -> Unit,
+        onError: (Exception) -> Unit
+    ): ListenerRegistration {
+        val gameRef = games.document(normalizeId(idRaw))
+        return gameRef.addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                onError(error)
+                return@addSnapshotListener
+            }
+            if (snapshot == null) return@addSnapshotListener
+            if (!snapshot.exists()) {
+                onStatusChanged(InviteGameStatus.MISSING)
+                return@addSnapshotListener
+            }
+
+            val started = snapshot.getBoolean("started") ?: false
+            if (!started) {
+                onStatusChanged(InviteGameStatus.AVAILABLE)
+                return@addSnapshotListener
+            }
+
+            val playerEntries = (snapshot.get("playersState") as? List<*>)
+                ?.mapNotNull { it as? Map<*, *> }
+                ?.takeIf { it.isNotEmpty() }
+                ?: (snapshot.get("players") as? List<*>)
+                    ?.mapNotNull { it as? Map<*, *> }
+                ?: emptyList()
+            val aliveCount = playerEntries.count { player ->
+                val lives = (player["lives"] as? Number)?.toInt() ?: 3
+                lives > 0
+            }
+            onStatusChanged(
+                if (aliveCount <= 1) InviteGameStatus.FINISHED else InviteGameStatus.AVAILABLE
+            )
+        }
+    }
+
     private suspend fun resolveGameSnapshot(idRaw: String): DocumentSnapshot? {
         val id = normalizeId(idRaw)
         if (id.isBlank()) return null

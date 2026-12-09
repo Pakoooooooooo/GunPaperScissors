@@ -26,7 +26,7 @@
     <string name="choose_a_target">Choisis une cible</string>
     <string name="waiting_for_other_players">En attente des autres joueurs...</string>
     <string name="creating_game">Conception de la partie...</string>
-    <string name="joining_game">Connexion à la partie...</string>
+    <string name="joining_game">Connexion...</string>
     <string name="action_reload">Recharger</string>
     <string name="action_protect">Protéger</string>
     <string name="action_shoot">Tirer</string>
