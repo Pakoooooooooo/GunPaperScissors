@@ -10,7 +10,7 @@
     <string name="invitations">Invitations</string>
     <string name="no_invitations_yet">Pas d\'invitation pour l\'instant</string>
     <string name="invitation_from">%1$s veut jouer !</string>
-    <string name="checking_invitations">Vérification des invitations...</string>
+    <string name="checking_invitations">Check des invitations...</string>
     <string name="game_id">ID de la partie</string>
     <string name="game_id_label">ID : %1$s</string>
     <string name="players">Joueurs :</string>
@@ -25,7 +25,7 @@
     <string name="tap_player_to_block">Appuie sur le joueur à bloquer.</string>
     <string name="choose_a_target">Choisis une cible</string>
     <string name="waiting_for_other_players">En attente des autres joueurs...</string>
-    <string name="creating_game">Création de la partie...</string>
+    <string name="creating_game">Conception de la partie...</string>
     <string name="joining_game">Connexion à la partie...</string>
     <string name="action_reload">Recharger</string>
     <string name="action_protect">Protéger</string>
