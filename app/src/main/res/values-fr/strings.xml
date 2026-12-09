@@ -54,4 +54,11 @@
     <string name="could_not_mark_finished">Impossible d\'enregistrer la fin de la partie.</string>
     <string name="could_not_restart_game">Impossible de relancer la partie.</string>
     <string name="restarted_but_invites_failed">Partie relancée, mais impossible d\'envoyer les invitations.</string>
+    <string name="debug">Debug</string>
+    <string name="debug_games">Parties récentes</string>
+    <string name="debug_game_log">Journal de la partie</string>
+    <string name="debug_game_card">Partie %1$s</string>
+    <string name="no_debug_games">Aucun journal de partie pour le moment.</string>
+    <string name="share_debug_log">Partager le journal</string>
+    <string name="back">Retour</string>
 </resources>

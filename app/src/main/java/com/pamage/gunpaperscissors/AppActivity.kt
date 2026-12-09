@@ -39,6 +39,7 @@ class AppActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (BuildConfig.DEBUG_TOOLS) GameDebugLogStore.initialize(applicationContext)
         enableEdgeToEdge()
 
         setTheme(R.style.Theme_ShiFuMiPlus)
@@ -162,6 +163,7 @@ class AppActivity : ComponentActivity() {
                             }
                         }
                     },
+                    onGameDebugEvent = viewModel::logDebugEvent,
                     onAnimationsCompleted = { viewModel.notifyAnimationsCompleted() }
                 )
             }

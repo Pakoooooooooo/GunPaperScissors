@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.BaselineShift
@@ -34,7 +35,8 @@ fun MainMenuScreen(
     onNewGame: () -> Unit,
     onJoin: () -> Unit,
     onFriends: () -> Unit = {},
-    invitationCount: Int = 0
+    invitationCount: Int = 0,
+    onDebug: (() -> Unit)? = null
 ) {
     Box(
         modifier = Modifier
@@ -69,6 +71,10 @@ fun MainMenuScreen(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 MenuButton(stringResource(R.string.friends), onFriends)
+                if (onDebug != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    MenuButton(stringResource(R.string.debug), onDebug, textColor = Color.White)
+                }
             }
             Spacer(modifier = Modifier.height(120.dp))
         }

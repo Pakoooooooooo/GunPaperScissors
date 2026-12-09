@@ -337,19 +337,31 @@ object FirestoreRepository {
         return safeFirestoreCall { docRef.update(updates).await(); true } ?: false
     }
 
-    suspend fun submitChoice(idRaw: String, playerId: String, action: String, target: String?) {
+    suspend fun submitChoice(idRaw: String, playerId: String, action: String, target: String?): Boolean {
         val id = normalizeId(idRaw)
         val docRef = games.document(id)
         val choiceMap = if (target != null) mapOf("action" to action, "target" to target) else mapOf("action" to action)
-        safeFirestoreCall { docRef.update("choices.${playerId}", choiceMap).await() }
+        return safeFirestoreCall { docRef.update("choices.${playerId}", choiceMap).await(); true } ?: false
     }
 
     // listen to full game doc and expose playersState, choices, started, turn
-    fun listenToGame(idRaw: String, onUpdate: (playersState: List<Map<String, Any>>, choices: Map<String, Map<String, Any>>?, started: Boolean, turn: Long?) -> Unit): ListenerRegistration {
+    fun listenToGame(
+        idRaw: String,
+        onUpdate: (playersState: List<Map<String, Any>>, choices: Map<String, Map<String, Any>>?, started: Boolean, turn: Long?) -> Unit,
+        onError: (Exception) -> Unit = {}
+    ): ListenerRegistration {
         val id = normalizeId(idRaw)
         val ref = games.document(id)
         return ref.addSnapshotListener { snap, exception ->
-            if (exception != null || snap == null || !snap.exists()) return@addSnapshotListener
+            if (exception != null) {
+                onError(exception)
+                return@addSnapshotListener
+            }
+            if (snap == null) return@addSnapshotListener
+            if (!snap.exists()) {
+                onError(IllegalStateException("Game document no longer exists"))
+                return@addSnapshotListener
+            }
 
             val playersState = resolvePlayersState(snap)
             val choices = resolveChoices(snap)
@@ -398,13 +410,13 @@ object FirestoreRepository {
         }?.toMap()
     }
 
-    suspend fun writeGameState(idRaw: String, playersState: List<Map<String, Any?>>, clearChoices: Boolean = true, turn: Long? = null) {
+    suspend fun writeGameState(idRaw: String, playersState: List<Map<String, Any?>>, clearChoices: Boolean = true, turn: Long? = null): Boolean {
         val id = normalizeId(idRaw)
         val docRef = games.document(id)
         val payload = mutableMapOf<String, Any>("playersState" to playersState)
         if (clearChoices) payload["choices"] = mapOf<String, Any>()
         if (turn != null) payload["turn"] = turn
-        safeFirestoreCall { docRef.update(payload).await() }
+        return safeFirestoreCall { docRef.update(payload).await(); true } ?: false
     }
 
     suspend fun resetGameForReplay(

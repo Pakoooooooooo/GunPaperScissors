@@ -1,7 +1,9 @@
 package com.pamage.gunpaperscissors.presentation
 
 import androidx.lifecycle.ViewModel
+import com.pamage.gunpaperscissors.BuildConfig
 import com.pamage.gunpaperscissors.FriendsStore
+import com.pamage.gunpaperscissors.GameDebugLogStore
 import com.pamage.gunpaperscissors.data.FirestoreRepository
 import com.pamage.gunpaperscissors.domain.PlayerState
 import com.google.firebase.firestore.ListenerRegistration
@@ -46,6 +48,18 @@ class MainViewModel : ViewModel() {
     private val scope = CoroutineScope(Job() + Dispatchers.Main)
     private var listener: ListenerRegistration? = null
 
+    fun logDebugEvent(gameId: String, event: String) {
+        if (BuildConfig.DEBUG_TOOLS) GameDebugLogStore.append(gameId, event)
+    }
+
+    private inline fun logDebugEventLazy(gameId: String, event: () -> String) {
+        if (BuildConfig.DEBUG_TOOLS) GameDebugLogStore.append(gameId, event())
+    }
+
+    private fun startDebugGame(gameId: String, players: () -> String) {
+        if (BuildConfig.DEBUG_TOOLS) GameDebugLogStore.startGame(gameId, players())
+    }
+
     fun setPlayer(name: String, id: String) {
         _uiState.value = _uiState.value.copy(playerName = name, playerId = id)
     }
@@ -66,65 +80,73 @@ class MainViewModel : ViewModel() {
 
     private fun attachListener(gameId: String) {
         listener?.remove()
-        listener = FirestoreRepository.listenToGame(gameId) { playersStateRaw, choicesRaw, started, turn ->
-            val players = playersStateRaw.map { m ->
-                PlayerState(
-                    id = (m["id"] as? String) ?: "",
-                    name = (m["name"] as? String) ?: "",
-                    lives = (m["lives"] as? Long)?.toInt() ?: (m["lives"] as? Int) ?: 3,
-                    bullets = (m["bullets"] as? Long)?.toInt() ?: (m["bullets"] as? Int) ?: 2,
-                    protectedLastTurn = (m["protectedLastTurn"] as? Boolean) ?: false,
-                    usedDoubleShoot = (m["usedDoubleShoot"] as? Boolean) ?: false,
-                    usedSuperProtection = (m["usedSuperProtection"] as? Boolean) ?: false,
-                    usedBomb = (m["usedBomb"] as? Boolean) ?: false,
-                    usedBlock = (m["usedBlock"] as? Boolean) ?: false,
-                    eliminatedAtTurn = (m["eliminatedAtTurn"] as? Long)
-                )
-            }
-            val choices = choicesRaw ?: emptyMap()
-            val activePlayers = players.filter { it.lives > 0 }
-            val activeChoices = choices.filterKeys { key -> activePlayers.any { it.id == key } }
-
-            val rankingIds = computeFinalRanking(players)
-            val ranking = rankingIds.map { id -> players.find { it.id == id }?.name ?: id }
-            val gameEnded = started && isGameFinished(players)
-
-            if (gameEnded) {
-                // Do NOT navigate immediately to FinalRanking here. Keep showing the Game screen
-                // and mark that final ranking is pending. The GameScreen will notify the ViewModel
-                // when its animations have completed by calling notifyAnimationsCompleted().
-                _uiState.value = _uiState.value.copy(
-                    screen = Screen.Game(gameId),
-                    currentGameId = gameId,
-                    currentPlayers = players,
-                    started = true,
-                    choices = choices,
-                    turn = turn ?: 0,
-                    finalRanking = ranking,
-                    pendingFinalRanking = true
-                )
-            } else {
-                val screen = when {
-                    started -> Screen.Game(gameId)
-                    else -> Screen.Lobby(gameId)
+        listener = FirestoreRepository.listenToGame(
+            idRaw = gameId,
+            onUpdate = { playersStateRaw, choicesRaw, started, turn ->
+                val players = playersStateRaw.map { m ->
+                    PlayerState(
+                        id = (m["id"] as? String) ?: "",
+                        name = (m["name"] as? String) ?: "",
+                        lives = (m["lives"] as? Long)?.toInt() ?: (m["lives"] as? Int) ?: 3,
+                        bullets = (m["bullets"] as? Long)?.toInt() ?: (m["bullets"] as? Int) ?: 2,
+                        protectedLastTurn = (m["protectedLastTurn"] as? Boolean) ?: false,
+                        usedDoubleShoot = (m["usedDoubleShoot"] as? Boolean) ?: false,
+                        usedSuperProtection = (m["usedSuperProtection"] as? Boolean) ?: false,
+                        usedBomb = (m["usedBomb"] as? Boolean) ?: false,
+                        usedBlock = (m["usedBlock"] as? Boolean) ?: false,
+                        eliminatedAtTurn = (m["eliminatedAtTurn"] as? Long)
+                    )
                 }
-                _uiState.value = _uiState.value.copy(
-                    screen = screen,
-                    currentGameId = gameId,
-                    currentPlayers = players,
-                    started = started,
-                    choices = choices,
-                    turn = turn ?: 0,
-                    finalRanking = ranking,
-                    pendingFinalRanking = false
-                )
-            }
+                val choices = choicesRaw ?: emptyMap()
+                val activePlayers = players.filter { it.lives > 0 }
+                val activeChoices = choices.filterKeys { key -> activePlayers.any { it.id == key } }
 
-            // Only still-alive players must pick an action; eliminated players are ignored.
-            if (!gameEnded && activePlayers.isNotEmpty() && activeChoices.size == activePlayers.size) {
-                tryResolveTurn(gameId, players, activeChoices)
-            }
-        }
+                val rankingIds = computeFinalRanking(players)
+                val ranking = rankingIds.map { id -> players.find { it.id == id }?.name ?: id }
+                val gameEnded = started && isGameFinished(players)
+                logDebugEventLazy(gameId) {
+                    "Firestore snapshot: started=$started turn=${turn ?: "unknown"} choices=${choices.mapValues { choice -> "${choice.value["action"]}:${choice.value["target"] ?: "-"}" }} players=${players.joinToString { "${it.name}(id=${it.id}, lives=${it.lives}, bullets=${it.bullets})" }}"
+                }
+                if (gameEnded) {
+                    logDebugEventLazy(gameId) { "Game end detected by client. Final ranking=${ranking.joinToString()}" }
+                }
+
+                if (gameEnded) {
+                    // Keep the game visible until the final-turn animations have completed.
+                    _uiState.value = _uiState.value.copy(
+                        screen = Screen.Game(gameId),
+                        currentGameId = gameId,
+                        currentPlayers = players,
+                        started = true,
+                        choices = choices,
+                        turn = turn ?: 0,
+                        finalRanking = ranking,
+                        pendingFinalRanking = true
+                    )
+                } else {
+                    val screen = when {
+                        started -> Screen.Game(gameId)
+                        else -> Screen.Lobby(gameId)
+                    }
+                    _uiState.value = _uiState.value.copy(
+                        screen = screen,
+                        currentGameId = gameId,
+                        currentPlayers = players,
+                        started = started,
+                        choices = choices,
+                        turn = turn ?: 0,
+                        finalRanking = ranking,
+                        pendingFinalRanking = false
+                    )
+                }
+
+                // Only still-alive players must pick an action; eliminated players are ignored.
+                if (!gameEnded && activePlayers.isNotEmpty() && activeChoices.size == activePlayers.size) {
+                    tryResolveTurn(gameId, players, activeChoices)
+                }
+            },
+            onError = { error -> logDebugEventLazy(gameId) { "Firestore listener error: ${error.message}" } }
+        )
     }
 
     fun createGame() {
@@ -135,6 +157,8 @@ class MainViewModel : ViewModel() {
         scope.launch {
             val id = FirestoreRepository.createGame(myId, name)
             if (id.isNotBlank()) {
+                startDebugGame(id) { "$name ($myId)" }
+                logDebugEventLazy(id) { "Game created by $name ($myId)" }
                 attachListener(id)
             } else {
                 // fallback to main menu on failure
@@ -145,6 +169,9 @@ class MainViewModel : ViewModel() {
 
     fun openCreatedGame(gameId: String) {
         if (gameId.isBlank()) return
+        val state = _uiState.value
+        startDebugGame(gameId) { "${state.playerName.orEmpty()} (${state.playerId.orEmpty()})" }
+        logDebugEventLazy(gameId) { "Opened game from external intent" }
         _uiState.value = _uiState.value.copy(
             screen = Screen.GameCreateLoading,
             currentGameId = gameId
@@ -161,8 +188,11 @@ class MainViewModel : ViewModel() {
         scope.launch {
             val success = FirestoreRepository.joinGame(id, myId, name)
             if (success) {
+                startDebugGame(id) { "$name ($myId)" }
+                logDebugEventLazy(id) { "Player joined game: $name ($myId)" }
                 attachListener(id)
             } else {
+                logDebugEventLazy(id) { "Join attempt failed for $name ($myId)" }
                 // return to Join screen on failure
                 _uiState.value = _uiState.value.copy(screen = Screen.Join)
             }
@@ -174,7 +204,9 @@ class MainViewModel : ViewModel() {
         val id = _uiState.value.currentGameId ?: return
         val myId = _uiState.value.playerId ?: return
         scope.launch {
-            FirestoreRepository.leaveGame(id, myId)
+            logDebugEventLazy(id) { "Player left game: ${_uiState.value.playerName} ($myId)" }
+            val left = FirestoreRepository.leaveGame(id, myId)
+            logDebugEventLazy(id) { "Leave game write result=$left" }
             listener?.remove()
             listener = null
             _uiState.value = _uiState.value.copy(
@@ -194,7 +226,9 @@ class MainViewModel : ViewModel() {
         val gameId = state.currentGameId ?: return
         val playerId = state.playerId ?: return
         scope.launch {
+            logDebugEventLazy(gameId) { "Player finished game: ${state.playerName} ($playerId)" }
             val markedFinished = FirestoreRepository.markReplayFinished(gameId, playerId)
+            logDebugEventLazy(gameId) { "Replay-finished marker write result=$markedFinished" }
             listener?.remove()
             listener = null
             _uiState.value = _uiState.value.copy(
@@ -229,6 +263,8 @@ class MainViewModel : ViewModel() {
                 fallbackPlayers = fallbackPlayers
             )
             if (invitedIds != null) {
+                startDebugGame(id) { "$senderName ($senderId)" }
+                logDebugEventLazy(id) { "Replay started by $senderName ($senderId)" }
                 listener?.remove()
                 listener = null
                 _uiState.value = _uiState.value.copy(
@@ -263,9 +299,7 @@ class MainViewModel : ViewModel() {
         val id = _uiState.value.currentGameId ?: return
         scope.launch {
             val ok = FirestoreRepository.startGame(id)
-            if (ok) {
-                println("Could not start game")
-            }
+            logDebugEventLazy(id) { "Start game requested. Backend result=$ok" }
         }
     }
 
@@ -276,6 +310,9 @@ class MainViewModel : ViewModel() {
     fun notifyAnimationsCompleted() {
         val s = _uiState.value
         if (s.pendingFinalRanking && s.currentGameId != null) {
+            logDebugEventLazy(s.currentGameId) {
+                "Final-turn animations completed on client ${s.playerName} (${s.playerId})"
+            }
             _uiState.value = s.copy(
                 screen = Screen.FinalRanking(s.currentGameId, s.finalRanking),
                 pendingFinalRanking = false
@@ -289,8 +326,12 @@ class MainViewModel : ViewModel() {
         val myState = _uiState.value.currentPlayers.find { it.id == meId } ?: return
         if (myState.lives <= 0) return
         if (!_uiState.value.started || isGameFinished(_uiState.value.currentPlayers)) return
+        logDebugEventLazy(id) {
+            "Action selected by ${myState.name} ($meId): action=$action target=${target ?: "-"} turn=${_uiState.value.turn}"
+        }
         scope.launch {
-            FirestoreRepository.submitChoice(id, meId, action, target)
+            val submitted = FirestoreRepository.submitChoice(id, meId, action, target)
+            logDebugEventLazy(id) { "Action write result for $meId: $submitted" }
         }
     }
 
@@ -349,6 +390,9 @@ class MainViewModel : ViewModel() {
             // copy current players to mutable map by id
             val stateById = players.associateBy({ it.id }, { it }).toMutableMap()
             val currentTurn = _uiState.value.turn
+            logDebugEventLazy(gameId) {
+                "Resolving turn $currentTurn. Active players=${activePlayers.map { it.id }} actions=${actions.mapValues { (playerId, action) -> "$action:${targetsRaw[playerId] ?: "-"}" }}"
+            }
 
             // Track which actions are canceled due to being blocked
             val canceled = mutableSetOf<String>()
@@ -492,7 +536,10 @@ class MainViewModel : ViewModel() {
 
             // write the new game state and clear choices and increment turn
             val nextTurn = currentTurn + 1
-            FirestoreRepository.writeGameState(
+            logDebugEventLazy(gameId) {
+                "Turn $currentTurn resolution: blocked=$blockedBy canceled=$canceled hits=$hits final=${finalPlayersState.joinToString { "${it.name}(id=${it.id}, lives=${it.lives}, bullets=${it.bullets})" }}"
+            }
+            val stateWritten = FirestoreRepository.writeGameState(
                 gameId,
                 finalPlayersState.map {
                     mapOf(
@@ -511,6 +558,9 @@ class MainViewModel : ViewModel() {
                 clearChoices = true,
                 turn = nextTurn
             )
+            logDebugEventLazy(gameId) {
+                "Turn $currentTurn state write result=$stateWritten; nextTurn=$nextTurn"
+            }
         }
     }
 }

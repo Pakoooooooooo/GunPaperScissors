@@ -61,4 +61,11 @@
     <string name="could_not_mark_finished">Could not record that you finished.</string>
     <string name="could_not_restart_game">Could not restart the game.</string>
     <string name="restarted_but_invites_failed">Game restarted, but invitations could not be sent.</string>
+    <string name="debug">Debug</string>
+    <string name="debug_games">Recent games</string>
+    <string name="debug_game_log">Game log</string>
+    <string name="debug_game_card">Game %1$s</string>
+    <string name="no_debug_games">No game logs yet.</string>
+    <string name="share_debug_log">Share log</string>
+    <string name="back">Back</string>
 </resources>

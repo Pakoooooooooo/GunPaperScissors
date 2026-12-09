@@ -50,6 +50,7 @@ fun GameScreen(
     gameId: String = "",
     choices: Map<String, Map<String, Any>>,
     onSubmit: (action: String, target: String?) -> Unit,
+    onDebugEvent: ((String) -> Unit)? = null,
     onAnimationsCompleted: () -> Unit = {}
 ) {
     // displayedPlayers lags behind 'players' while animations run; apply updates only when animations are finished
@@ -62,8 +63,10 @@ fun GameScreen(
     // When upstream 'players' changes, either apply immediately (if not animating) or stash as pending
     LaunchedEffect(players) {
         if (isAnimating) {
+            onDebugEvent?.invoke("Player state update received during animation; applying after sequence completes")
             pendingPlayersSnapshot.value = players
         } else {
+            onDebugEvent?.invoke("Player state snapshot applied immediately")
             displayedPlayers.value = players
         }
     }
@@ -102,6 +105,7 @@ fun GameScreen(
         scope.launch {
             // map player ids to absolute indices in alivePlayers
             isAnimating = true
+            onDebugEvent?.invoke("Animation sequence started: reloads=$reloads stops=$stops shots=$shots shields=$shields superShields=$superShields")
             showShields = shields.filter{it !in stops.map { s -> s.second }}
             showSuperShields = superShields.filter{it !in stops.map { s -> s.second }}
 
@@ -203,6 +207,7 @@ fun GameScreen(
 
             showStopedPlayers = emptyList()
             isAnimating = false
+            onDebugEvent?.invoke("Animation sequence completed")
 
             // Apply any pending player snapshot now that animation ended so the number/layout of players
             // and related UI adjust after the visuals finished.
@@ -213,10 +218,11 @@ fun GameScreen(
 
             // notify host that animations ended for this resolved turn (used to delay final ranking)
             try {
+                onDebugEvent?.invoke("Animation completion callback invoked")
                 onAnimationsCompleted()
-            } catch (_: Throwable) {
+            } catch (error: Throwable) {
                 // swallow: callback must not break UI
-                println("!!! onAnimationsCompleted callback threw: ${'$'}t")
+                onDebugEvent?.invoke("Animation completion callback threw: ${error.message}")
             }
         }
     }
@@ -225,6 +231,7 @@ fun GameScreen(
     LaunchedEffect(choices, players) {
         val aliveIds = alivePlayers.map { it.id }
         val hasAll = aliveIds.isNotEmpty() && choices.keys.containsAll(aliveIds)
+        onDebugEvent?.invoke("Animation check: turnPlayers=$aliveIds choicePlayers=${choices.keys} allChoicesReceived=$hasAll")
         if (hasAll && lastResolvedChoices.value != choices) {
             // build parameter lists from choices map
             mutableListOf<String>()

@@ -14,10 +14,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.pamage.gunpaperscissors.R
+import com.pamage.gunpaperscissors.BuildConfig
 import androidx.compose.ui.Modifier
 import android.widget.Toast
 import com.pamage.gunpaperscissors.FinalRankingScreen
 import com.pamage.gunpaperscissors.FriendsStore
+import com.pamage.gunpaperscissors.GameDebugScreen
 import com.pamage.gunpaperscissors.data.FirestoreRepository
 import com.pamage.gunpaperscissors.presentation.MainViewModel
 import com.pamage.gunpaperscissors.ui.screens.GameScreen
@@ -47,12 +49,14 @@ fun AppRoot(
     onLeaveGame: () -> Unit,
     onFinishGame: () -> Unit,
     onReplayGame: () -> Unit,
+    onGameDebugEvent: (String, String) -> Unit,
     // Called by GameScreen when it finished any pending animations (used to delay final ranking)
     onAnimationsCompleted: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var invitationCount by remember(uiState.playerId) { mutableStateOf(0) }
+    var showDebugScreen by remember { mutableStateOf(false) }
 
     DisposableEffect(uiState.playerId) {
         val gameListeners = mutableMapOf<String, ListenerRegistration>()
@@ -116,7 +120,9 @@ fun AppRoot(
     }
 
     BackHandler(enabled = true) {
-        when (uiState.screen) {
+        if (BuildConfig.DEBUG_TOOLS && showDebugScreen) {
+            showDebugScreen = false
+        } else when (uiState.screen) {
             is MainViewModel.Screen.Name -> onExitRequested()
             is MainViewModel.Screen.MainMenu -> onExitRequested()
             is MainViewModel.Screen.Join -> onNavigateToMain()
@@ -139,7 +145,9 @@ fun AppRoot(
                 }
             )
     ) {
-        when (uiState.screen) {
+        if (BuildConfig.DEBUG_TOOLS && showDebugScreen) {
+            GameDebugScreen(onBack = { showDebugScreen = false })
+        } else when (uiState.screen) {
             is MainViewModel.Screen.Name -> {
                 NameScreen(
                     initial = uiState.playerName ?: "",
@@ -153,7 +161,8 @@ fun AppRoot(
                     onNewGame = onCreateGame,
                     onJoin = onNavigateToJoin,
                     onFriends = onNavigateToFriends,
-                    invitationCount = invitationCount
+                    invitationCount = invitationCount,
+                    onDebug = if (BuildConfig.DEBUG_TOOLS) ({ showDebugScreen = true }) else null
                 )
             }
             is MainViewModel.Screen.Join -> {
@@ -184,6 +193,9 @@ fun AppRoot(
                     gameId = uiState.currentGameId.orEmpty(),
                     choices = uiState.choices,
                     onSubmit = onSubmitAction,
+                    onDebugEvent = if (BuildConfig.DEBUG_TOOLS) {
+                        { event -> onGameDebugEvent(uiState.currentGameId.orEmpty(), "Turn ${uiState.turn}: $event") }
+                    } else null,
                     onAnimationsCompleted = onAnimationsCompleted
                 )
             }

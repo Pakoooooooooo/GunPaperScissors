@@ -30,7 +30,8 @@ fun MenuButton(
     text: String,
     onPress: () -> Unit,
     enabled: Boolean = true,
-    notifications: Int = 0
+    notifications: Int = 0,
+    textColor: Color = DarkGrey
 ) {
     val fontSize = remember(text) { mutableFloatStateOf(20f) }
     Box(
@@ -49,7 +50,7 @@ fun MenuButton(
         ) {
             Text(
                 text = text,
-                color = DarkGrey,
+                color = textColor,
                 fontSize = fontSize.floatValue.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = LocalDisplayFont.current,
