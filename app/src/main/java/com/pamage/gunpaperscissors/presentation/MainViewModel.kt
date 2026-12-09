@@ -113,13 +113,37 @@ class MainViewModel : ViewModel() {
 
                 if (gameEnded) {
                     // Keep the game visible until the final-turn animations have completed.
+                    val previousState = _uiState.value
+                    val previousActiveIds = previousState.currentPlayers
+                        .filter { it.lives > 0 }
+                        .map { it.id }
+                    val hasPreviousFinalTurn = previousActiveIds.isNotEmpty() &&
+                        previousState.turn + 1 == (turn ?: 0L) &&
+                        previousState.choices.keys.containsAll(previousActiveIds)
+                    val finalTurnPlayers = if (hasPreviousFinalTurn) {
+                        previousState.currentPlayers
+                    } else {
+                        players
+                    }
+                    val finalTurnChoices = if (hasPreviousFinalTurn) {
+                        previousState.choices
+                    } else {
+                        choices
+                    }
+                    logDebugEventLazy(gameId) {
+                        if (hasPreviousFinalTurn) {
+                            "Preserving turn ${previousState.turn} choices and players for final animation"
+                        } else {
+                            "Final animation inputs unavailable in previous snapshot; using current snapshot"
+                        }
+                    }
                     _uiState.value = _uiState.value.copy(
                         screen = Screen.Game(gameId),
                         currentGameId = gameId,
-                        currentPlayers = players,
+                        currentPlayers = finalTurnPlayers,
                         started = true,
-                        choices = choices,
-                        turn = turn ?: 0,
+                        choices = finalTurnChoices,
+                        turn = if (hasPreviousFinalTurn) previousState.turn else turn ?: 0,
                         finalRanking = ranking,
                         pendingFinalRanking = true
                     )

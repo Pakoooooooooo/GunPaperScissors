@@ -191,8 +191,10 @@ fun AppRoot(
                     players = uiState.currentPlayers,
                     meId = uiState.playerId,
                     gameId = uiState.currentGameId.orEmpty(),
+                    turn = uiState.turn,
                     choices = uiState.choices,
                     onSubmit = onSubmitAction,
+                    isFinalTurn = uiState.pendingFinalRanking,
                     onDebugEvent = if (BuildConfig.DEBUG_TOOLS) {
                         { event -> onGameDebugEvent(uiState.currentGameId.orEmpty(), "Turn ${uiState.turn}: $event") }
                     } else null,

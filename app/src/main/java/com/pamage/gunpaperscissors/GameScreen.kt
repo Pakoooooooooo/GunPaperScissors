@@ -48,9 +48,11 @@ fun GameScreen(
     players: List<PlayerState>,
     meId: String?,
     gameId: String = "",
+    turn: Long = 0,
     choices: Map<String, Map<String, Any>>,
     onSubmit: (action: String, target: String?) -> Unit,
     onDebugEvent: ((String) -> Unit)? = null,
+    isFinalTurn: Boolean = false,
     onAnimationsCompleted: () -> Unit = {}
 ) {
     // displayedPlayers lags behind 'players' while animations run; apply updates only when animations are finished
@@ -76,8 +78,7 @@ fun GameScreen(
     val isEliminated = (myState?.lives ?: 1) <= 0
     val myChoice = choices[meId]
 
-    // remember last seen full-choices snapshot so startAnimation triggers only on new rounds
-    val lastResolvedChoices = remember { mutableStateOf<Map<String, Map<String, Any>>?>(null) }
+    val lastResolvedTurn = remember { mutableStateOf<Long?>(null) }
     var targetMode by remember { mutableStateOf<String?>(null) }
     val selectedTargets = remember { mutableStateListOf<String>() }
     val bulletRadius = 10f
@@ -228,11 +229,11 @@ fun GameScreen(
     }
 
     // start animation automatically when server returns choices for every alive player
-    LaunchedEffect(choices, players) {
+    LaunchedEffect(choices, players, turn, isFinalTurn) {
         val aliveIds = alivePlayers.map { it.id }
         val hasAll = aliveIds.isNotEmpty() && choices.keys.containsAll(aliveIds)
         onDebugEvent?.invoke("Animation check: turnPlayers=$aliveIds choicePlayers=${choices.keys} allChoicesReceived=$hasAll")
-        if (hasAll && lastResolvedChoices.value != choices) {
+        if (hasAll && lastResolvedTurn.value != turn) {
             // build parameter lists from choices map
             mutableListOf<String>()
             val idToIndex = alivePlayers.mapIndexed { idx, p -> p.id to idx }.toMap()
@@ -268,8 +269,10 @@ fun GameScreen(
 
             startAnimation(reloads, stops, shots, shields, superShields)
 
-            // remember this snapshot to avoid re-triggering
-            lastResolvedChoices.value = choices.toMap()
+            lastResolvedTurn.value = turn
+        } else if (isFinalTurn && !hasAll) {
+            onDebugEvent?.invoke("Final turn choices unavailable; finishing without animation to show ranking")
+            onAnimationsCompleted()
         }
     }
 
