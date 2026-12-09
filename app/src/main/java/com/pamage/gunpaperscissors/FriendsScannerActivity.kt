@@ -69,6 +69,8 @@ class FriendsScannerActivity : ComponentActivity() {
     private val requestedPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) {
             finish()
+        } else {
+            cameraPreviewView?.let(::startCamera)
         }
     }
 
@@ -86,6 +88,7 @@ class FriendsScannerActivity : ComponentActivity() {
                     scannedProfile = scannedProfile,
                     isManualLookupInProgress = isManualLookupInProgress,
                     onPreviewReady = { previewView ->
+                        cameraPreviewView = previewView
                         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
                             startCamera(previewView)
                         }
