@@ -39,6 +39,7 @@
     <string name="copy_friend_code">Salin kode teman</string>
     <string name="delete">Hapus</string>
     <string name="add_friend">Tambah teman</string>
+    <string name="friend_limit_message">Jumlah teman dibatasi hingga tiga orang. Batas ini akan dihapus pada versi mendatang.</string>
     <string name="no_friends_yet">Belum ada teman</string>
     <string name="could_not_create_game">Permainan tidak dapat dibuat.</string>
     <string name="could_not_send_all_invitations">Semua undangan permainan tidak dapat dikirim.</string>

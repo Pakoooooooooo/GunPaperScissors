@@ -68,6 +68,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.pamage.gunpaperscissors.ui.PlayerPP
 import com.pamage.gunpaperscissors.ui.theme.BackgroundColor
+import com.pamage.gunpaperscissors.ui.theme.ActionRed
 import com.pamage.gunpaperscissors.ui.theme.LocalDisplayFont
 import com.pamage.gunpaperscissors.ui.theme.DarkGrey
 import com.pamage.gunpaperscissors.ui.theme.MenuButton
@@ -293,13 +294,23 @@ onDispose {
                 AlertDialog(
                     onDismissRequest = { showFriendLimitDialog = false },
                     text = {
-                        Text(stringResource(R.string.friend_limit_message))
+                        Text(
+                            stringResource(R.string.friend_limit_message),
+                            color = ActionRed
+                        )
                     },
                     confirmButton = {
-                        Button(onClick = { showFriendLimitDialog = false }) {
-                            Text(stringResource(R.string.ok))
+                        Button(
+                            onClick = { showFriendLimitDialog = false },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = BackgroundColor
+                            )
+                        ) {
+                            Text(stringResource(R.string.ok), color = ActionRed)
                         }
-                    }
+                    },
+                    containerColor = DarkGrey,
+                    textContentColor = ActionRed
                 )
             }
 

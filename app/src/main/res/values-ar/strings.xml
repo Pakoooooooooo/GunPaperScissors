@@ -39,6 +39,7 @@
     <string name="copy_friend_code">نسخ رمز الصديق</string>
     <string name="delete">حذف</string>
     <string name="add_friend">إضافة صديق</string>
+    <string name="friend_limit_message">عدد الأصدقاء محدود بثلاثة. سيصبح العدد غير محدود في الإصدارات القادمة.</string>
     <string name="no_friends_yet">لا يوجد أصدقاء حتى الآن</string>
     <string name="could_not_create_game">تعذّر إنشاء اللعبة.</string>
     <string name="could_not_send_all_invitations">تعذّر إرسال جميع دعوات اللعبة.</string>

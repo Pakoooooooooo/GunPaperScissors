@@ -39,6 +39,7 @@
     <string name="copy_friend_code">Αντιγραφή κωδικού φίλου</string>
     <string name="delete">Διαγραφή</string>
     <string name="add_friend">Προσθήκη φίλου</string>
+    <string name="friend_limit_message">Ο αριθμός των φίλων περιορίζεται στους τρεις. Σε μελλοντικές εκδόσεις το όριο θα καταργηθεί.</string>
     <string name="no_friends_yet">Δεν έχεις φίλους ακόμη</string>
     <string name="could_not_create_game">Δεν ήταν δυνατή η δημιουργία του παιχνιδιού.</string>
     <string name="could_not_send_all_invitations">Δεν ήταν δυνατή η αποστολή όλων των προσκλήσεων.</string>

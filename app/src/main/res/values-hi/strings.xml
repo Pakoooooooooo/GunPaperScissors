@@ -39,6 +39,7 @@
     <string name="copy_friend_code">मित्र कोड कॉपी करें</string>
     <string name="delete">हटाएँ</string>
     <string name="add_friend">मित्र जोड़ें</string>
+    <string name="friend_limit_message">मित्रों की संख्या तीन तक सीमित है। भविष्य के संस्करणों में यह सीमा हटा दी जाएगी।</string>
     <string name="no_friends_yet">अभी कोई मित्र नहीं है</string>
     <string name="could_not_create_game">गेम नहीं बनाया जा सका।</string>
     <string name="could_not_send_all_invitations">सभी गेम निमंत्रण नहीं भेजे जा सके।</string>

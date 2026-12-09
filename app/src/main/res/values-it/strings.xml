@@ -39,6 +39,7 @@
     <string name="copy_friend_code">Copia codice amico</string>
     <string name="delete">Elimina</string>
     <string name="add_friend">Aggiungi amico</string>
+    <string name="friend_limit_message">Il numero di amici è limitato a tre. Il limite sarà rimosso nelle versioni future.</string>
     <string name="no_friends_yet">Non hai ancora amici</string>
     <string name="could_not_create_game">Impossibile creare la partita.</string>
     <string name="could_not_send_all_invitations">Impossibile inviare tutti gli inviti.</string>

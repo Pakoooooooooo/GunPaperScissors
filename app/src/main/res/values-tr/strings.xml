@@ -39,6 +39,7 @@
     <string name="copy_friend_code">Arkadaş kodunu kopyala</string>
     <string name="delete">Sil</string>
     <string name="add_friend">Arkadaş ekle</string>
+    <string name="friend_limit_message">Arkadaş sayısı üç kişiyle sınırlıdır. Bu sınır gelecek sürümlerde kaldırılacaktır.</string>
     <string name="no_friends_yet">Henüz arkadaş yok</string>
     <string name="could_not_create_game">Oyun oluşturulamadı.</string>
     <string name="could_not_send_all_invitations">Tüm oyun davetleri gönderilemedi.</string>

@@ -39,6 +39,7 @@
     <string name="copy_friend_code">Vriendencode kopiëren</string>
     <string name="delete">Verwijderen</string>
     <string name="add_friend">Vriend toevoegen</string>
+    <string name="friend_limit_message">Je kunt maximaal drie vrienden toevoegen. In toekomstige versies vervalt deze limiet.</string>
     <string name="no_friends_yet">Nog geen vrienden</string>
     <string name="could_not_create_game">Het spel kon niet worden gemaakt.</string>
     <string name="could_not_send_all_invitations">Niet alle uitnodigingen konden worden verstuurd.</string>
