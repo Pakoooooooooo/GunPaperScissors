@@ -39,6 +39,7 @@
     <string name="copy_friend_code">Copier le code ami</string>
     <string name="delete">Supprimer</string>
     <string name="add_friend">Ajouter un ami</string>
+    <string name="friend_limit_message">Le nombre d\'amis est limité à trois. Il deviendra illimité dans les prochaine versions</string>
     <string name="no_friends_yet">Aucun ami pour le moment</string>
     <string name="could_not_create_game">Impossible de créer la partie.</string>
     <string name="could_not_send_all_invitations">Impossible d\'envoyer toutes les invitations.</string>

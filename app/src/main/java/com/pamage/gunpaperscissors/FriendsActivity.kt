@@ -36,6 +36,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -129,6 +130,7 @@ fun FriendsScreen(
         mutableStateOf(previewSelectedFriendIds)
     }
     var isCreatingGame by remember { mutableStateOf(false) }
+    var showFriendLimitDialog by remember { mutableStateOf(false) }
     val qrBitmap = remember(playerId, playerName) { generateQrBitmap(
 FriendsStore.encodeCurrentUser(playerId, playerName),
 foreground,
@@ -266,7 +268,16 @@ onDispose {
                 )
                 if (!editMode) {
                     IconButton(
-                        onClick = onOpenScanner,
+                        onClick = {
+                            if (
+                                BuildConfig.FRIEND_LIMIT_ENABLED &&
+                                friends.size >= 3
+                            ) {
+                                showFriendLimitDialog = true
+                            } else {
+                                onOpenScanner()
+                            }
+                        },
                         modifier = Modifier.align(Alignment.CenterEnd)
                     ) {
                         Image(
@@ -276,6 +287,20 @@ onDispose {
                         )
                     }
                 }
+            }
+
+            if (showFriendLimitDialog) {
+                AlertDialog(
+                    onDismissRequest = { showFriendLimitDialog = false },
+                    text = {
+                        Text(stringResource(R.string.friend_limit_message))
+                    },
+                    confirmButton = {
+                        Button(onClick = { showFriendLimitDialog = false }) {
+                            Text(stringResource(R.string.ok))
+                        }
+                    }
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
