@@ -473,6 +473,7 @@ fun GameScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(240.dp)
+                    .padding(top = 4.dp)
             )
             {
                 if (!isAnimating){
@@ -663,6 +664,9 @@ fun GameScreen(
                                             )
                                         }
                                     }
+                                    Spacer(
+                                        modifier = Modifier.height(2.dp)
+                                    )
                                 }
                             }
                         }
@@ -699,6 +703,40 @@ fun GameScreenPreview() {
 
     val choices: Map<String, Map<String, Any>> = mapOf(
         //"p1" to mapOf("action" to "Protect"),
+        "p2" to mapOf("action" to "Protect"),
+        "p3" to mapOf("action" to "DoubleShoot", "target" to "p2;p4")
+    )
+
+    // Force light theme + disable dynamic colors so preview background is white
+    ShiFuMiPlusTheme(darkTheme = false, dynamicColor = false) {
+        GameScreen(
+            players = players,
+            meId = "p1",
+            choices = choices,
+            onSubmit = { _, _ -> },
+            onAnimationsCompleted = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 800)
+@Composable
+fun GameScreenPendingPreview() {
+    val players = listOf(
+        PlayerState(id = "p1", name = "Pako", lives = 2, bullets = 2, protectedLastTurn = false, usedDoubleShoot = false, usedSuperProtection = false, usedBomb = false, usedBlock = false),
+        //PlayerState(id = "p2", name = "Alice", lives = 2, bullets = 1, protectedLastTurn = true, usedDoubleShoot = false, usedSuperProtection = false, usedBomb = false, usedBlock = false),
+        //PlayerState(id = "p3", name = "Alice", lives = 2, bullets = 1, protectedLastTurn = true, usedDoubleShoot = false, usedSuperProtection = false, usedBomb = false, usedBlock = false),
+        //PlayerState(id = "p4", name = "Alice", lives = 2, bullets = 1, protectedLastTurn = true, usedDoubleShoot = false, usedSuperProtection = false, usedBomb = false, usedBlock = false),
+        PlayerState(id = "p5", name = "Alice", lives = 2, bullets = 1, protectedLastTurn = true, usedDoubleShoot = false, usedSuperProtection = false, usedBomb = false, usedBlock = false),
+        PlayerState(id = "p6", name = "Alice", lives = 2, bullets = 1, protectedLastTurn = true, usedDoubleShoot = false, usedSuperProtection = false, usedBomb = false, usedBlock = false),
+        PlayerState(id = "p7", name = "Bob", lives = 1, bullets = 0, protectedLastTurn = false, usedDoubleShoot = true, usedSuperProtection = false, usedBomb = false, usedBlock = false),
+        PlayerState(id = "p8", name = "Eve", lives = 4, bullets = 3, protectedLastTurn = false, usedDoubleShoot = false, usedSuperProtection = true, usedBomb = false, usedBlock = false),
+        PlayerState(id = "p9", name = "Edd", lives = 0, bullets = 3, protectedLastTurn = false, usedDoubleShoot = false, usedSuperProtection = true, usedBomb = false, usedBlock = false),
+        PlayerState(id = "p10", name = "Steve", lives = 3, bullets = 5, protectedLastTurn = false, usedDoubleShoot = false, usedSuperProtection = true, usedBomb = false, usedBlock = false)
+    )
+
+    val choices: Map<String, Map<String, Any>> = mapOf(
+        "p1" to mapOf("action" to "Protect"),
         "p2" to mapOf("action" to "Protect"),
         "p3" to mapOf("action" to "DoubleShoot", "target" to "p2;p4")
     )
