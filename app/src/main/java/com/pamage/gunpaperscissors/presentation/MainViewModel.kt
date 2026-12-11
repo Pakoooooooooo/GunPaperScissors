@@ -82,7 +82,15 @@ class MainViewModel : ViewModel() {
         listener?.remove()
         listener = FirestoreRepository.listenToGame(
             idRaw = gameId,
-            onUpdate = { playersStateRaw, choicesRaw, started, turn ->
+            onUpdate = {
+                    playersStateRaw,
+                    choicesRaw,
+                    started,
+                    turn,
+                    lastTurnPlayersRaw,
+                    lastTurnChoicesRaw,
+                    lastTurn
+                ->
                 val players = playersStateRaw.map { m ->
                     PlayerState(
                         id = (m["id"] as? String) ?: "",
@@ -114,27 +122,58 @@ class MainViewModel : ViewModel() {
                 if (gameEnded) {
                     // Keep the game visible until the final-turn animations have completed.
                     val previousState = _uiState.value
+                    val lastTurnPlayers = lastTurnPlayersRaw?.map { m ->
+                        PlayerState(
+                            id = (m["id"] as? String) ?: "",
+                            name = (m["name"] as? String) ?: "",
+                            lives = (m["lives"] as? Long)?.toInt() ?: (m["lives"] as? Int) ?: 3,
+                            bullets = (m["bullets"] as? Long)?.toInt() ?: (m["bullets"] as? Int) ?: 2,
+                            protectedLastTurn = (m["protectedLastTurn"] as? Boolean) ?: false,
+                            usedDoubleShoot = (m["usedDoubleShoot"] as? Boolean) ?: false,
+                            usedSuperProtection = (m["usedSuperProtection"] as? Boolean) ?: false,
+                            usedBomb = (m["usedBomb"] as? Boolean) ?: false,
+                            usedBlock = (m["usedBlock"] as? Boolean) ?: false,
+                            eliminatedAtTurn = m["eliminatedAtTurn"] as? Long
+                        )
+                    }
+                    val lastTurnActiveIds = lastTurnPlayers
+                        ?.filter { it.lives > 0 }
+                        ?.map { it.id }
+                        .orEmpty()
+                    val hasPersistedFinalTurn = lastTurn != null &&
+                        lastTurn + 1 == (turn ?: 0L) &&
+                        lastTurnActiveIds.isNotEmpty() &&
+                        lastTurnChoicesRaw?.keys?.containsAll(lastTurnActiveIds) == true
                     val previousActiveIds = previousState.currentPlayers
                         .filter { it.lives > 0 }
                         .map { it.id }
-                    val hasPreviousFinalTurn = previousActiveIds.isNotEmpty() &&
+                    val hasPreviousFinalTurn = !hasPersistedFinalTurn &&
+                        previousActiveIds.isNotEmpty() &&
                         previousState.turn + 1 == (turn ?: 0L) &&
                         previousState.choices.keys.containsAll(previousActiveIds)
-                    val finalTurnPlayers = if (hasPreviousFinalTurn) {
-                        previousState.currentPlayers
-                    } else {
-                        players
+                    val finalTurnPlayers = when {
+                        hasPersistedFinalTurn -> lastTurnPlayers.orEmpty()
+                        hasPreviousFinalTurn -> previousState.currentPlayers
+                        else -> players
                     }
-                    val finalTurnChoices = if (hasPreviousFinalTurn) {
-                        previousState.choices
-                    } else {
-                        choices
+                    val finalTurnChoices = when {
+                        hasPersistedFinalTurn -> lastTurnChoicesRaw.orEmpty()
+                        hasPreviousFinalTurn -> previousState.choices
+                        else -> choices
+                    }
+                    val finalTurn = when {
+                        hasPersistedFinalTurn -> lastTurn ?: 0L
+                        hasPreviousFinalTurn -> previousState.turn
+                        else -> turn ?: 0L
                     }
                     logDebugEventLazy(gameId) {
-                        if (hasPreviousFinalTurn) {
-                            "Preserving turn ${previousState.turn} choices and players for final animation"
-                        } else {
-                            "Final animation inputs unavailable in previous snapshot; using current snapshot"
+                        when {
+                            hasPersistedFinalTurn ->
+                                "Restoring turn $lastTurn choices and players for final animation from game state"
+                            hasPreviousFinalTurn ->
+                                "Preserving turn ${previousState.turn} choices and players for final animation"
+                            else ->
+                                "Final animation inputs unavailable; using current snapshot"
                         }
                     }
                     _uiState.value = _uiState.value.copy(
@@ -143,7 +182,7 @@ class MainViewModel : ViewModel() {
                         currentPlayers = finalTurnPlayers,
                         started = true,
                         choices = finalTurnChoices,
-                        turn = if (hasPreviousFinalTurn) previousState.turn else turn ?: 0,
+                        turn = finalTurn,
                         finalRanking = ranking,
                         pendingFinalRanking = true
                     )
@@ -580,7 +619,23 @@ class MainViewModel : ViewModel() {
                     )
                 },
                 clearChoices = true,
-                turn = nextTurn
+                turn = nextTurn,
+                lastTurnPlayers = players.map {
+                    mapOf(
+                        "id" to it.id,
+                        "name" to it.name,
+                        "lives" to it.lives,
+                        "bullets" to it.bullets,
+                        "protectedLastTurn" to it.protectedLastTurn,
+                        "usedDoubleShoot" to it.usedDoubleShoot,
+                        "usedSuperProtection" to it.usedSuperProtection,
+                        "usedBomb" to it.usedBomb,
+                        "usedBlock" to it.usedBlock,
+                        "eliminatedAtTurn" to it.eliminatedAtTurn
+                    )
+                },
+                lastTurnChoices = choices,
+                lastTurn = currentTurn
             )
             logDebugEventLazy(gameId) {
                 "Turn $currentTurn state write result=$stateWritten; nextTurn=$nextTurn"

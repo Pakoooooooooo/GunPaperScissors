@@ -184,7 +184,10 @@ object FirestoreRepository {
             "code" to id,
             "players" to listOf(mapOf("id" to hostId, "name" to hostName)),
             "started" to false,
-            "turn" to 0
+            "turn" to 0,
+            "lastTurnPlayers" to emptyList<Map<String, Any>>(),
+            "lastTurnChoices" to emptyMap<String, Any>(),
+            "lastTurn" to -1L
         )
         return safeFirestoreCall { docRef.set(payload).await(); id } ?: ""
     }
@@ -347,7 +350,15 @@ object FirestoreRepository {
     // listen to full game doc and expose playersState, choices, started, turn
     fun listenToGame(
         idRaw: String,
-        onUpdate: (playersState: List<Map<String, Any>>, choices: Map<String, Map<String, Any>>?, started: Boolean, turn: Long?) -> Unit,
+        onUpdate: (
+            playersState: List<Map<String, Any>>,
+            choices: Map<String, Map<String, Any>>?,
+            started: Boolean,
+            turn: Long?,
+            lastTurnPlayers: List<Map<String, Any?>>?,
+            lastTurnChoices: Map<String, Map<String, Any>>?,
+            lastTurn: Long?
+        ) -> Unit,
         onError: (Exception) -> Unit = {}
     ): ListenerRegistration {
         val id = normalizeId(idRaw)
@@ -367,7 +378,33 @@ object FirestoreRepository {
             val choices = resolveChoices(snap)
             val started = snap.getBoolean("started") ?: false
             val turn = snap.getLong("turn")
-            onUpdate(playersState, choices, started, turn)
+            val lastTurnPlayers = (snap.get("lastTurnPlayers") as? List<*>)
+                ?.mapNotNull { player ->
+                    val fields = player as? Map<*, *> ?: return@mapNotNull null
+                    fields.entries.mapNotNull { (key, value) ->
+                        (key as? String)?.let { it to value }
+                    }.toMap()
+                }
+            val lastTurnChoices = (snap.get("lastTurnChoices") as? Map<*, *>)
+                ?.mapNotNull { (key, value) ->
+                    val playerId = key as? String
+                    val choice = (value as? Map<*, *>)?.entries?.mapNotNull { (choiceKey, choiceValue) ->
+                        val field = choiceKey as? String ?: return@mapNotNull null
+                        val fieldValue = choiceValue ?: return@mapNotNull null
+                        field to fieldValue
+                    }?.toMap()
+                    if (playerId != null && choice != null) playerId to choice else null
+                }
+                ?.toMap()
+            onUpdate(
+                playersState,
+                choices,
+                started,
+                turn,
+                lastTurnPlayers,
+                lastTurnChoices,
+                snap.getLong("lastTurn")
+            )
         }
     }
 
@@ -410,12 +447,23 @@ object FirestoreRepository {
         }?.toMap()
     }
 
-    suspend fun writeGameState(idRaw: String, playersState: List<Map<String, Any?>>, clearChoices: Boolean = true, turn: Long? = null): Boolean {
+    suspend fun writeGameState(
+        idRaw: String,
+        playersState: List<Map<String, Any?>>,
+        clearChoices: Boolean = true,
+        turn: Long? = null,
+        lastTurnPlayers: List<Map<String, Any?>>? = null,
+        lastTurnChoices: Map<String, Map<String, Any>>? = null,
+        lastTurn: Long? = null
+    ): Boolean {
         val id = normalizeId(idRaw)
         val docRef = games.document(id)
         val payload = mutableMapOf<String, Any>("playersState" to playersState)
         if (clearChoices) payload["choices"] = mapOf<String, Any>()
         if (turn != null) payload["turn"] = turn
+        if (lastTurnPlayers != null) payload["lastTurnPlayers"] = lastTurnPlayers
+        if (lastTurnChoices != null) payload["lastTurnChoices"] = lastTurnChoices
+        if (lastTurn != null) payload["lastTurn"] = lastTurn
         return safeFirestoreCall { docRef.update(payload).await(); true } ?: false
     }
 
@@ -483,6 +531,9 @@ object FirestoreRepository {
                     "started" to false,
                     "choices" to mapOf<String, Any>(),
                     "turn" to 0,
+                    "lastTurnPlayers" to emptyList<Map<String, Any>>(),
+                    "lastTurnChoices" to emptyMap<String, Any>(),
+                    "lastTurn" to -1L,
                     "initialPlayers" to lobbyPlayerIds,
                     "replayPlayers" to replayPlayers
                 )
@@ -529,7 +580,10 @@ object FirestoreRepository {
                 "replayPlayers" to playersRaw,
                 "started" to true,
                 "choices" to mapOf<String, Any>(),
-                "turn" to 1
+                "turn" to 1,
+                "lastTurnPlayers" to emptyList<Map<String, Any>>(),
+                "lastTurnChoices" to emptyMap<String, Any>(),
+                "lastTurn" to -1L
             )
             safeFirestoreCall { docRef.update(payload).await(); true } ?: false
         } else false
