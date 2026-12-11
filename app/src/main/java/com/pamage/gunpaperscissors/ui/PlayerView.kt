@@ -47,7 +47,8 @@ fun PlayerView(
                 Modifier.size(ppsize.dp),
                 if (player.protectedLastTurn && !isMe) "BrokenShield" else action,
                 blocked = blocked,
-                damageFlashTrigger = damageFlashTrigger
+                damageFlashTrigger = damageFlashTrigger,
+                backgroundIndex = player.backgroundIndex
             )
             Text(
                 player.name,

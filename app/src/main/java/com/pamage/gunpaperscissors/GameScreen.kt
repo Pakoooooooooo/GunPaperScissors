@@ -628,7 +628,10 @@ fun GameScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         )
                                         {
-                                            PlayerPP(Modifier.fillMaxHeight())
+                                            PlayerPP(
+                                                Modifier.fillMaxHeight(),
+                                                backgroundIndex = p.backgroundIndex
+                                            )
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Text(
                                                 p.name,

@@ -89,14 +89,22 @@ class FriendsActivity : ComponentActivity() {
 
         val playerId = intent.getStringExtra("player_id") ?: ""
         val playerName = intent.getStringExtra("player_name") ?: ""
+        val playerBackgroundIndex = intent.getIntExtra("player_background_index", 0)
 
         setContent {
             ShiFuMiPlusTheme {
                 FriendsScreen(
                     playerId = playerId,
                     playerName = playerName,
+                    playerBackgroundIndex = playerBackgroundIndex,
                     onOpenScanner = {
-                        startActivity(Intent(this, FriendsScannerActivity::class.java))
+                        startActivity(
+                            Intent(this, FriendsScannerActivity::class.java).apply {
+                                putExtra("player_id", playerId)
+                                putExtra("player_name", playerName)
+                                putExtra("player_background_index", playerBackgroundIndex)
+                            }
+                        )
                     },
                     onBack = { finish() }
                 )
@@ -110,6 +118,7 @@ class FriendsActivity : ComponentActivity() {
 fun FriendsScreen(
     playerId: String,
     playerName: String,
+    playerBackgroundIndex: Int = 0,
     onOpenScanner: () -> Unit,
     onBack: () -> Unit,
     previewFriends: List<FriendProfile>? = null,
@@ -132,8 +141,8 @@ fun FriendsScreen(
     }
     var isCreatingGame by remember { mutableStateOf(false) }
     var showFriendLimitDialog by remember { mutableStateOf(false) }
-    val qrBitmap = remember(playerId, playerName) { generateQrBitmap(
-FriendsStore.encodeCurrentUser(playerId, playerName),
+    val qrBitmap = remember(playerId, playerName, playerBackgroundIndex) { generateQrBitmap(
+FriendsStore.encodeCurrentUser(playerId, playerName, playerBackgroundIndex),
 foreground,
 background
     ) }
@@ -359,7 +368,10 @@ onDispose {
                             Row (
                                 horizontalArrangement = Arrangement.Start,
                                 verticalAlignment = Alignment.CenterVertically) {
-                                PlayerPP(Modifier.fillMaxHeight())
+                                PlayerPP(
+                                    Modifier.fillMaxHeight(),
+                                    backgroundIndex = friend.backgroundIndex
+                                )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     friend.name,
@@ -389,7 +401,11 @@ onDispose {
                         val invitedIds = selectedFriendIds.toList()
                         scope.launch {
                             try {
-                                val gameId = FirestoreRepository.createGame(playerId, playerName)
+                                val gameId = FirestoreRepository.createGame(
+                                    playerId,
+                                    playerName,
+                                    playerBackgroundIndex
+                                )
                                 if (gameId.isBlank()) {
                                     Toast.makeText(context, context.getString(R.string.could_not_create_game), Toast.LENGTH_SHORT).show()
                                     return@launch

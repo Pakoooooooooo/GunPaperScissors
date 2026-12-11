@@ -4,6 +4,7 @@ package com.pamage.gunpaperscissors.domain
 data class PlayerState(
     val id: String,
     val name: String,
+    val backgroundIndex: Int = 0,
     val lives: Int = 3,
     val bullets: Int = 2,
     val protectedLastTurn: Boolean = false,

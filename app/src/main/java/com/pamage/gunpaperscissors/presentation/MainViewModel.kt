@@ -31,6 +31,7 @@ class MainViewModel : ViewModel() {
         val screen: Screen = Screen.Name,
         val playerName: String? = null,
         val playerId: String? = null,
+        val playerBackgroundIndex: Int? = null,
         val currentGameId: String? = null,
         val currentPlayers: List<PlayerState> = emptyList(),
         val started: Boolean = false,
@@ -60,8 +61,12 @@ class MainViewModel : ViewModel() {
         if (BuildConfig.DEBUG_TOOLS) GameDebugLogStore.startGame(gameId, players())
     }
 
-    fun setPlayer(name: String, id: String) {
-        _uiState.value = _uiState.value.copy(playerName = name, playerId = id)
+    fun setPlayer(name: String, id: String, backgroundIndex: Int) {
+        _uiState.value = _uiState.value.copy(
+            playerName = name,
+            playerId = id,
+            playerBackgroundIndex = backgroundIndex
+        )
     }
 
     fun navigateTo(screen: Screen) {
@@ -95,6 +100,7 @@ class MainViewModel : ViewModel() {
                     PlayerState(
                         id = (m["id"] as? String) ?: "",
                         name = (m["name"] as? String) ?: "",
+                        backgroundIndex = (m["backgroundIndex"] as? Number)?.toInt() ?: 0,
                         lives = (m["lives"] as? Long)?.toInt() ?: (m["lives"] as? Int) ?: 3,
                         bullets = (m["bullets"] as? Long)?.toInt() ?: (m["bullets"] as? Int) ?: 2,
                         protectedLastTurn = (m["protectedLastTurn"] as? Boolean) ?: false,
@@ -126,6 +132,7 @@ class MainViewModel : ViewModel() {
                         PlayerState(
                             id = (m["id"] as? String) ?: "",
                             name = (m["name"] as? String) ?: "",
+                            backgroundIndex = (m["backgroundIndex"] as? Number)?.toInt() ?: 0,
                             lives = (m["lives"] as? Long)?.toInt() ?: (m["lives"] as? Int) ?: 3,
                             bullets = (m["bullets"] as? Long)?.toInt() ?: (m["bullets"] as? Int) ?: 2,
                             protectedLastTurn = (m["protectedLastTurn"] as? Boolean) ?: false,
@@ -218,7 +225,11 @@ class MainViewModel : ViewModel() {
         // show loading screen while backend creates the game and listener attaches
         _uiState.value = _uiState.value.copy(screen = Screen.GameCreateLoading)
         scope.launch {
-            val id = FirestoreRepository.createGame(myId, name)
+            val id = FirestoreRepository.createGame(
+                myId,
+                name,
+                _uiState.value.playerBackgroundIndex ?: 0
+            )
             if (id.isNotBlank()) {
                 startDebugGame(id) { "$name ($myId)" }
                 logDebugEventLazy(id) { "Game created by $name ($myId)" }
@@ -242,14 +253,18 @@ class MainViewModel : ViewModel() {
         attachListener(gameId)
     }
 
-    fun joinGame(idRaw: String, onResult: ((Boolean) -> Unit)? = null) {
+    fun joinGame(
+        idRaw: String,
+        backgroundIndex: Int = _uiState.value.playerBackgroundIndex ?: 0,
+        onResult: ((Boolean) -> Unit)? = null
+    ) {
         val id = idRaw.trim()
         val name = _uiState.value.playerName ?: return
         val myId = _uiState.value.playerId ?: return
         // show loading while attempting to join
         _uiState.value = _uiState.value.copy(screen = Screen.GameJoinLoading)
         scope.launch {
-            val success = FirestoreRepository.joinGame(id, myId, name)
+            val success = FirestoreRepository.joinGame(id, myId, name, backgroundIndex)
             if (success) {
                 startDebugGame(id) { "$name ($myId)" }
                 logDebugEventLazy(id) { "Player joined game: $name ($myId)" }
@@ -316,7 +331,11 @@ class MainViewModel : ViewModel() {
             if (player.id.isBlank() || player.name.isBlank()) {
                 null
             } else {
-                mapOf("id" to player.id, "name" to player.name)
+                mapOf(
+                    "id" to player.id,
+                    "name" to player.name,
+                    "backgroundIndex" to player.backgroundIndex.toString()
+                )
             }
         }
         scope.launch {
@@ -586,6 +605,7 @@ class MainViewModel : ViewModel() {
                 PlayerState(
                     id = ps.id,
                     name = ps.name,
+                    backgroundIndex = ps.backgroundIndex,
                     lives = ps.lives,
                     bullets = ps.bullets,
                     protectedLastTurn = protectedLast,
@@ -608,6 +628,7 @@ class MainViewModel : ViewModel() {
                     mapOf(
                         "id" to it.id,
                         "name" to it.name,
+                        "backgroundIndex" to it.backgroundIndex,
                         "lives" to it.lives,
                         "bullets" to it.bullets,
                         "protectedLastTurn" to it.protectedLastTurn,
@@ -624,6 +645,7 @@ class MainViewModel : ViewModel() {
                     mapOf(
                         "id" to it.id,
                         "name" to it.name,
+                        "backgroundIndex" to it.backgroundIndex,
                         "lives" to it.lives,
                         "bullets" to it.bullets,
                         "protectedLastTurn" to it.protectedLastTurn,

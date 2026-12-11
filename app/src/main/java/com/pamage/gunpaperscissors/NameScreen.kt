@@ -45,11 +45,15 @@ import com.pamage.gunpaperscissors.R
 @Composable
 fun NameScreen(
     initial: String = "",
+    initialBackgroundIndex: Int? = null,
     selectedLanguage: String = AppLanguage.DEFAULT_LANGUAGE,
     onLanguageSelected: (String) -> Unit = {},
-    onConfirm: (String) -> Unit
+    onConfirm: (String, Int) -> Unit
 ) {
     var name by rememberSaveable { mutableStateOf(initial) }
+    var backgroundIndex by rememberSaveable {
+        mutableIntStateOf(initialBackgroundIndex ?: (0..6).random())
+    }
     var languageMenuExpanded by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
@@ -68,7 +72,7 @@ fun NameScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                PlayerPP(Modifier.size(150.dp))
+                PlayerPP(Modifier.size(150.dp), backgroundIndex = backgroundIndex)
             }
             Spacer(modifier = Modifier.height(50.dp))
             Text(
@@ -137,7 +141,7 @@ fun NameScreen(
             }
             MenuButton(
                 stringResource(R.string.confirm),
-                { if (name.isNotBlank()) onConfirm(name.trim()) },
+                { if (name.isNotBlank()) onConfirm(name.trim(), backgroundIndex) },
                 name.isNotBlank()
             )
             Spacer(modifier = Modifier.height(120.dp))
@@ -151,6 +155,6 @@ fun NameScreenPreview(){
     ShiFuMiPlusTheme(darkTheme = false, dynamicColor = false) {
         NameScreen(
             "Jeanne-Alexandra"
-        ) {}
+        ) { _, _ -> }
     }
 }

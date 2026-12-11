@@ -25,7 +25,8 @@ fun PlayerPP(
     modifier: Modifier,
     action: String = "",
     blocked: Boolean = false,
-    damageFlashTrigger: Int = 0
+    damageFlashTrigger: Int = 0,
+    backgroundIndex: Int = 0
     ){
     var isHit by remember { mutableStateOf(false) }
     LaunchedEffect(damageFlashTrigger) {
@@ -43,7 +44,17 @@ fun PlayerPP(
 
     Box(modifier = modifier.aspectRatio(1f)) {
         Image(
-            painter = painterResource(id = if (isHit) R.drawable.bg_hit else R.drawable.bg_0),
+            painter = painterResource(
+                id = if (isHit) R.drawable.bg_hit else when (backgroundIndex) {
+                    1 -> R.drawable.bg_1
+                    2 -> R.drawable.bg_2
+                    3 -> R.drawable.bg_3
+                    4 -> R.drawable.bg_4
+                    5 -> R.drawable.bg_5
+                    6 -> R.drawable.bg_6
+                    else -> R.drawable.bg_0
+                }
+            ),
             contentDescription = null,
             modifier = Modifier.fillMaxSize()
         )

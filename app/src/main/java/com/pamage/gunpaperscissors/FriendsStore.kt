@@ -13,17 +13,28 @@ import kotlinx.coroutines.tasks.await
 data class FriendProfile(
     val id: String,
     val name: String,
+    val backgroundIndex: Int = 0
 ) {
-    fun encode(): String = "$id|$name"
+    fun encode(): String = "v2|$id|$backgroundIndex|$name"
 
     companion object {
         fun decode(raw: String): FriendProfile? {
-            val parts = raw.split("|", limit = 2)
-            if (parts.size != 2) return null
-            val id = parts[0].trim()
-            val name = parts[1].trim()
+            val parts = raw.split("|", limit = 4)
+            val profile = if (parts.size == 4 && parts[0] == "v2") {
+                FriendProfile(
+                    id = parts[1].trim(),
+                    name = parts[3].trim(),
+                    backgroundIndex = parts[2].toIntOrNull()?.takeIf { it in 0..6 } ?: 0
+                )
+            } else {
+                val legacyParts = raw.split("|", limit = 2)
+                if (legacyParts.size != 2) return null
+                FriendProfile(legacyParts[0].trim(), legacyParts[1].trim())
+            }
+            val id = profile.id
+            val name = profile.name
             if (id.isBlank() || name.isBlank()) return null
-            return FriendProfile(id, name)
+            return profile
         }
     }
 }
@@ -44,13 +55,19 @@ object FriendsStore {
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
-    fun encodeCurrentUser(playerId: String, playerName: String): String =
-        FriendProfile(playerId, playerName).encode()
+    fun encodeCurrentUser(playerId: String, playerName: String, backgroundIndex: Int): String =
+        FriendProfile(playerId, playerName, backgroundIndex).encode()
 
     suspend fun registerUserProfile(profile: FriendProfile) {
         db.collection(FRIENDS_COLLECTION)
             .document(profile.id)
-            .set(mapOf("name" to profile.name), SetOptions.merge())
+            .set(
+                mapOf(
+                    "name" to profile.name,
+                    "backgroundIndex" to profile.backgroundIndex.coerceIn(0, 6)
+                ),
+                SetOptions.merge()
+            )
             .await()
     }
 
@@ -62,7 +79,11 @@ object FriendsStore {
             .get(Source.SERVER)
             .await()
         val name = snapshot.getString("name")?.takeIf { it.isNotBlank() } ?: return null
-        return FriendProfile(playerId, name)
+        val backgroundIndex = snapshot.getLong("backgroundIndex")
+            ?.toInt()
+            ?.takeIf { it in 0..6 }
+            ?: 0
+        return FriendProfile(playerId, name, backgroundIndex)
     }
 
     fun getFriends(context: Context, playerId: String): List<FriendProfile> {
@@ -106,7 +127,11 @@ object FriendsStore {
                 val map = item as? Map<*, *> ?: return@mapNotNull null
                 val id = map["id"] as? String ?: return@mapNotNull null
                 val name = map["name"] as? String ?: return@mapNotNull null
-                FriendProfile(id, name)
+                val backgroundIndex = (map["backgroundIndex"] as? Number)
+                    ?.toInt()
+                    ?.takeIf { it in 0..6 }
+                    ?: 0
+                FriendProfile(id, name, backgroundIndex)
             }
             ?.distinctBy { it.id }
             ?.sortedBy { it.name.lowercase() }
@@ -180,7 +205,14 @@ object FriendsStore {
                 .set(
                     mapOf(
                         "name" to currentUser.name,
-                        "friends" to myUpdatedList.map { mapOf("id" to it.id, "name" to it.name) }
+                        "backgroundIndex" to currentUser.backgroundIndex.coerceIn(0, 6),
+                        "friends" to myUpdatedList.map {
+                            mapOf(
+                                "id" to it.id,
+                                "name" to it.name,
+                                "backgroundIndex" to it.backgroundIndex.coerceIn(0, 6)
+                            )
+                        }
                     ),
                     SetOptions.merge()
                 )
@@ -189,7 +221,14 @@ object FriendsStore {
                 .set(
                     mapOf(
                         "name" to friend.name,
-                        "friends" to friendUpdatedList.map { mapOf("id" to it.id, "name" to it.name) }
+                        "backgroundIndex" to friend.backgroundIndex.coerceIn(0, 6),
+                        "friends" to friendUpdatedList.map {
+                            mapOf(
+                                "id" to it.id,
+                                "name" to it.name,
+                                "backgroundIndex" to it.backgroundIndex.coerceIn(0, 6)
+                            )
+                        }
                     ),
                     SetOptions.merge()
                 )
@@ -221,10 +260,32 @@ object FriendsStore {
 
         try {
             db.collection(FRIENDS_COLLECTION).document(currentUserId)
-                .set(mapOf("friends" to myUpdatedList.map { mapOf("id" to it.id, "name" to it.name) }), SetOptions.merge())
+                .set(
+                    mapOf(
+                        "friends" to myUpdatedList.map {
+                            mapOf(
+                                "id" to it.id,
+                                "name" to it.name,
+                                "backgroundIndex" to it.backgroundIndex.coerceIn(0, 6)
+                            )
+                        }
+                    ),
+                    SetOptions.merge()
+                )
                 .await()
             db.collection(FRIENDS_COLLECTION).document(otherUserId)
-                .set(mapOf("friends" to otherUpdatedList.map { mapOf("id" to it.id, "name" to it.name) }), SetOptions.merge())
+                .set(
+                    mapOf(
+                        "friends" to otherUpdatedList.map {
+                            mapOf(
+                                "id" to it.id,
+                                "name" to it.name,
+                                "backgroundIndex" to it.backgroundIndex.coerceIn(0, 6)
+                            )
+                        }
+                    ),
+                    SetOptions.merge()
+                )
                 .await()
         } catch (_: Exception) {
             // Fallback local-only if Firestore is temporarily unavailable.

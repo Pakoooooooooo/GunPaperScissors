@@ -121,11 +121,22 @@ class FriendsScannerActivity : ComponentActivity() {
                     },
                     onAccept = {
                         val profile = scannedProfile ?: return@FriendsScannerScreen
-                        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
-                        val meId = prefs.getString("player_id", null) ?: return@FriendsScannerScreen
-                        val meName = prefs.getString("player_name", null) ?: return@FriendsScannerScreen
+                        val meId = intent.getStringExtra("player_id")
+                            ?: return@FriendsScannerScreen
+                        val meName = intent.getStringExtra("player_name")
+                            ?: return@FriendsScannerScreen
+                        val meBackgroundIndex = intent.getIntExtra("player_background_index", 0)
                         lifecycleScope.launch {
-                            FriendsStore.addMutualFriend(this@FriendsScannerActivity, FriendProfile(meId, meName), profile)
+                            val verifiedProfile = try {
+                                FriendsStore.findUserProfile(profile.id) ?: profile
+                            } catch (_: Exception) {
+                                profile
+                            }
+                            FriendsStore.addMutualFriend(
+                                this@FriendsScannerActivity,
+                                FriendProfile(meId, meName, meBackgroundIndex),
+                                verifiedProfile
+                            )
                             finish()
                         }
                     },
@@ -310,7 +321,10 @@ fun FriendsScannerScreen(
                         horizontalArrangement = Arrangement.Start,
                         verticalAlignment = Alignment.CenterVertically
                     ){
-                        PlayerPP(Modifier.size(40.dp))
+                        PlayerPP(
+                            Modifier.size(40.dp),
+                            backgroundIndex = scannedProfile.backgroundIndex
+                        )
                         Spacer(Modifier.width(10.dp))
                         Text(
                             text = scannedProfile.name,

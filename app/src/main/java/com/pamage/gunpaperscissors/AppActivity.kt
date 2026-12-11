@@ -49,15 +49,23 @@ class AppActivity : ComponentActivity() {
 
         val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
         val savedName = prefs.getString("player_name", null)
+        val storedBackgroundIndex = prefs.getInt("player_background_index", -1)
+        val savedBackgroundIndex = storedBackgroundIndex
+            .takeIf { it in 0..6 }
+            ?: (0..6).random().also {
+                if (!savedName.isNullOrBlank()) {
+                    prefs.edit { putInt("player_background_index", it) }
+                }
+            }
         var savedId = prefs.getString("player_id", null)
         if (!savedName.isNullOrBlank()) {
             if (savedId.isNullOrBlank()) {
                 savedId = java.util.UUID.randomUUID().toString().replace("-", "").uppercase().take(8)
                 prefs.edit { putString("player_id", savedId) }
             }
-            viewModel.setPlayer(savedName, savedId)
+            viewModel.setPlayer(savedName, savedId, savedBackgroundIndex)
             viewModel.navigateTo(MainViewModel.Screen.MainMenu)
-            publishFriendProfile(savedId, savedName)
+            publishFriendProfile(savedId, savedName, savedBackgroundIndex)
         }
         openGameFromIntent(intent)
 
@@ -71,27 +79,32 @@ class AppActivity : ComponentActivity() {
                 val playerWins = state.currentPlayers.associate { player ->
                     player.id to prefs.getInt(playerWinKey(player.id), 0)
                 }
+                val currentBackgroundIndex = state.playerBackgroundIndex ?: savedBackgroundIndex
 
                 AppRoot(
                     uiState = state,
                     playerWins = playerWins,
                     selectedLanguage = AppLanguage.selectedLanguage(this@AppActivity),
-                    onNameConfirm = { name ->
+                    onNameConfirm = { name, backgroundIndex ->
                         val id = prefs.getString("player_id", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").uppercase().take(8)
-                        prefs.edit { putString("player_name", name); putString("player_id", id) }
-                        viewModel.setPlayer(name, id)
+                        prefs.edit {
+                            putString("player_name", name)
+                            putString("player_id", id)
+                            putInt("player_background_index", backgroundIndex)
+                        }
+                        viewModel.setPlayer(name, id, backgroundIndex)
                         viewModel.navigateTo(MainViewModel.Screen.MainMenu)
-                        publishFriendProfile(id, name)
+                        publishFriendProfile(id, name, backgroundIndex)
                     },
                     onLanguageSelected = { languageTag ->
                         prefs.edit { putString(AppLanguage.PREFERENCE_KEY, languageTag) }
                         recreate()
                     },
                     onCreateGame = { viewModel.createGame() },
-                    onJoinRequest = { id -> viewModel.joinGame(id) },
+                    onJoinRequest = { id -> viewModel.joinGame(id, currentBackgroundIndex) },
                     onJoinInviteRequest = { gameId, inviteId ->
                         val playerId = prefs.getString("player_id", null).orEmpty()
-                        viewModel.joinGame(gameId) { joined ->
+                        viewModel.joinGame(gameId, currentBackgroundIndex) { joined ->
                             if (!joined) {
                                 lifecycleScope.launch {
                                     try {
@@ -128,6 +141,7 @@ class AppActivity : ComponentActivity() {
                         val intent = Intent(this@AppActivity, FriendsActivity::class.java)
                         intent.putExtra("player_id", prefs.getString("player_id", null))
                         intent.putExtra("player_name", prefs.getString("player_name", null))
+                        intent.putExtra("player_background_index", currentBackgroundIndex)
                         startActivity(intent)
                     },
                     onNavigateToMain = { viewModel.navigateTo(MainViewModel.Screen.MainMenu) },
@@ -203,10 +217,16 @@ class AppActivity : ComponentActivity() {
 
     private fun playerWinKey(id: String): String = "player_win_count_${id}"
 
-    private fun publishFriendProfile(playerId: String, playerName: String) {
+    private fun publishFriendProfile(
+        playerId: String,
+        playerName: String,
+        backgroundIndex: Int
+    ) {
         lifecycleScope.launch {
             try {
-                FriendsStore.registerUserProfile(FriendProfile(playerId, playerName))
+                FriendsStore.registerUserProfile(
+                    FriendProfile(playerId, playerName, backgroundIndex)
+                )
             } catch (_: Exception) {
                 Toast.makeText(
                     this@AppActivity,

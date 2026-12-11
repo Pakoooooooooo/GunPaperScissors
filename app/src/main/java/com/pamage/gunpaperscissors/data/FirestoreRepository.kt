@@ -177,12 +177,14 @@ object FirestoreRepository {
         }
     }
 
-    suspend fun createGame(hostId: String, hostName: String): String {
+    suspend fun createGame(hostId: String, hostName: String, backgroundIndex: Int = 0): String {
         val id = generateId()
         val docRef = games.document(id)
         val payload = mapOf(
             "code" to id,
-            "players" to listOf(mapOf("id" to hostId, "name" to hostName)),
+            "players" to listOf(
+                mapOf("id" to hostId, "name" to hostName, "backgroundIndex" to backgroundIndex)
+            ),
             "started" to false,
             "turn" to 0,
             "lastTurnPlayers" to emptyList<Map<String, Any>>(),
@@ -192,7 +194,12 @@ object FirestoreRepository {
         return safeFirestoreCall { docRef.set(payload).await(); id } ?: ""
     }
 
-    suspend fun joinGame(idRaw: String, playerId: String, name: String): Boolean {
+    suspend fun joinGame(
+        idRaw: String,
+        playerId: String,
+        name: String,
+        backgroundIndex: Int = 0
+    ): Boolean {
         val id = normalizeId(idRaw)
         if (id.isBlank()) return false
 
@@ -214,6 +221,7 @@ object FirestoreRepository {
             val defaultState = mapOf(
                 "id" to playerId,
                 "name" to name,
+                "backgroundIndex" to backgroundIndex,
                 "lives" to 3,
                 "bullets" to 2,
                 "protectedLastTurn" to false,
@@ -227,7 +235,13 @@ object FirestoreRepository {
             val updated = safeFirestoreCall {
                 docRef.update(
                     mapOf(
-                        "players" to FieldValue.arrayUnion(mapOf("id" to playerId, "name" to name)),
+                        "players" to FieldValue.arrayUnion(
+                            mapOf(
+                                "id" to playerId,
+                                "name" to name,
+                                "backgroundIndex" to backgroundIndex
+                            )
+                        ),
                         "playersState" to nextPlayersState
                     )
                 ).await()
@@ -262,7 +276,11 @@ object FirestoreRepository {
                     return@runTransaction false
                 }
 
-                val nextPlayers = latestPlayers + mapOf("id" to playerId, "name" to name)
+                val nextPlayers = latestPlayers + mapOf(
+                    "id" to playerId,
+                    "name" to name,
+                    "backgroundIndex" to backgroundIndex
+                )
                 val existingStates = (latest.get("playersState") as? List<*>)
                     ?.mapNotNull { it as? Map<*, *> }
                     ?.associateBy { it["id"] as? String }
@@ -272,6 +290,7 @@ object FirestoreRepository {
                     existingStates[id] ?: mapOf(
                         "id" to id,
                         "name" to (player["name"] as? String ?: ""),
+                        "backgroundIndex" to ((player["backgroundIndex"] as? Number)?.toInt() ?: 0),
                         "lives" to 3,
                         "bullets" to 2,
                         "protectedLastTurn" to false,
@@ -422,11 +441,20 @@ object FirestoreRepository {
             val name = entry["name"] as? String ?: ""
             val existingState = playersStateById[id]
             if (existingState != null) {
-                existingState + mapOf("id" to id, "name" to name)
+                existingState + mapOf(
+                    "id" to id,
+                    "name" to name,
+                    "backgroundIndex" to (
+                        (existingState["backgroundIndex"] as? Number)?.toInt()
+                            ?: (entry["backgroundIndex"] as? Number)?.toInt()
+                            ?: 0
+                        )
+                )
             } else {
                 mapOf(
                     "id" to id,
                     "name" to name,
+                    "backgroundIndex" to ((entry["backgroundIndex"] as? Number)?.toInt() ?: 0),
                     "lives" to 3,
                     "bullets" to 2,
                     "protectedLastTurn" to false,
@@ -488,7 +516,15 @@ object FirestoreRepository {
                     .mapNotNull { player ->
                         val participantId = player["id"] as? String ?: return@mapNotNull null
                         val participantName = player["name"] as? String ?: return@mapNotNull null
-                        participantId to mapOf("id" to participantId, "name" to participantName)
+                        val participantBackgroundIndex =
+                            (player["backgroundIndex"] as? Number)?.toInt()
+                                ?: (player["backgroundIndex"] as? String)?.toIntOrNull()
+                                ?: 0
+                        participantId to mapOf(
+                            "id" to participantId,
+                            "name" to participantName,
+                            "backgroundIndex" to participantBackgroundIndex
+                        )
                     }
                     .toMap()
                     .values
@@ -506,6 +542,7 @@ object FirestoreRepository {
                     mapOf(
                         "id" to (player["id"] as? String ?: ""),
                         "name" to (player["name"] as? String ?: ""),
+                        "backgroundIndex" to ((player["backgroundIndex"] as? Number)?.toInt() ?: 0),
                         "lives" to 3,
                         "bullets" to 2,
                         "protectedLastTurn" to false,
@@ -565,6 +602,7 @@ object FirestoreRepository {
                 mapOf(
                     "id" to (entry["id"] as? String ?: ""),
                     "name" to (entry["name"] as? String ?: ""),
+                    "backgroundIndex" to ((entry["backgroundIndex"] as? Number)?.toInt() ?: 0),
                     "lives" to 3,
                     "bullets" to 2,
                     "protectedLastTurn" to false,
