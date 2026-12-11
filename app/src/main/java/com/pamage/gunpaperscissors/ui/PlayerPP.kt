@@ -4,26 +4,53 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.pamage.gunpaperscissors.R
+import kotlinx.coroutines.delay
 
 @Composable
 fun PlayerPP(
     modifier: Modifier,
     action: String = "",
-    blocked: Boolean = false
+    blocked: Boolean = false,
+    damageFlashTrigger: Int = 0
     ){
-    Box(modifier = modifier) {
+    var isHit by remember { mutableStateOf(false) }
+    LaunchedEffect(damageFlashTrigger) {
+        if (damageFlashTrigger > 0) {
+            repeat(6) { blink ->
+                isHit = blink % 2 == 0
+                delay(
+                    750L * (blink + 1) / 6 -
+                        750L * blink / 6
+                )
+            }
+            isHit = false
+        }
+    }
+
+    Box(modifier = modifier.aspectRatio(1f)) {
         Image(
-            painter = painterResource(id = R.drawable.face),
+            painter = painterResource(id = if (isHit) R.drawable.bg_hit else R.drawable.bg_0),
             contentDescription = null,
-            modifier = modifier
+            modifier = Modifier.fillMaxSize()
+        )
+        Image(
+            painter = painterResource(id = R.drawable.face_no_bg),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize()
         )
         when (action) {
             "" -> Unit

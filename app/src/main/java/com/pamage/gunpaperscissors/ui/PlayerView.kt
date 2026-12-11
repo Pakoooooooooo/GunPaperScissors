@@ -32,7 +32,8 @@ fun PlayerView(
     ppsize: Int,
     action: String = "",
     blocked : Boolean = false,
-    isMe: Boolean
+    isMe: Boolean,
+    damageFlashTrigger: Int = 0
     ) {
     // Modifier should include size/offset/align when called from a Box scope
     Box(modifier = modifier.clip(MaterialTheme.shapes.medium)) {
@@ -45,7 +46,8 @@ fun PlayerView(
             PlayerPP(
                 Modifier.size(ppsize.dp),
                 if (player.protectedLastTurn && !isMe) "BrokenShield" else action,
-                blocked = blocked
+                blocked = blocked,
+                damageFlashTrigger = damageFlashTrigger
             )
             Text(
                 player.name,

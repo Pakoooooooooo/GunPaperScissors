@@ -95,6 +95,7 @@ fun GameScreen(
     var showShields by remember { mutableStateOf<List<Int>>(emptyList()) }
     var showSuperShields by remember { mutableStateOf<List<Int>>(emptyList()) }
     var showStopedPlayers by remember { mutableStateOf<List<Int>>(emptyList()) }
+    val damageFlashTriggers = remember { mutableStateMapOf<String, Int>() }
 
     fun startAnimation(
         reloads: List<Int>,
@@ -107,8 +108,16 @@ fun GameScreen(
             // map player ids to absolute indices in alivePlayers
             isAnimating = true
             onDebugEvent?.invoke("Animation sequence started: reloads=$reloads stops=$stops shots=$shots shields=$shields superShields=$superShields")
-            showShields = shields.filter{it !in stops.map { s -> s.second }}
-            showSuperShields = superShields.filter{it !in stops.map { s -> s.second }}
+            val blockedPlayerIndexes = stops.map { it.second }.toSet()
+            val effectiveShields = shields.filterNot { it in blockedPlayerIndexes }
+            val effectiveSuperShields = superShields.filterNot { it in blockedPlayerIndexes }
+            showShields = effectiveShields
+            showSuperShields = effectiveSuperShields
+
+            fun flashDamage(playerIndex: Int) {
+                val playerId = alivePlayers.getOrNull(playerIndex)?.id ?: return
+                damageFlashTriggers[playerId] = (damageFlashTriggers[playerId] ?: 0) + 1
+            }
 
             bulletRelativePos.animateTo(
                 targetValue = 100f,
@@ -163,8 +172,13 @@ fun GameScreen(
                         )
                         isAnimatingBlow = false
                         bulletRelativePos.snapTo(0f)
+                        alivePlayers.forEachIndexed { index, player ->
+                            if (index !in effectiveShields && index !in effectiveSuperShields) {
+                                flashDamage(index)
+                            }
+                        }
                     } else {
-                        if (pair.second in shields) {
+                        if (pair.second in effectiveShields) {
                             isAnimatingBullet = true
                             curShotPair = pair
                             bulletRelativePos.animateTo(
@@ -173,7 +187,7 @@ fun GameScreen(
                             )
                             isAnimatingBullet = false
                             bulletRelativePos.snapTo(0f)
-                        } else if (pair.second in superShields) {
+                        } else if (pair.second in effectiveSuperShields) {
                             isAnimatingBullet = true
                             curShotPair = pair
                             bulletRelativePos.animateTo(
@@ -185,6 +199,7 @@ fun GameScreen(
                                 animationSpec = tween(durationMillis = 200, easing = LinearEasing)
                             )
                             isAnimatingBullet = false
+                            flashDamage(pair.first)
                         } else {
                             isAnimatingBullet = true
                             curShotPair = pair
@@ -194,6 +209,7 @@ fun GameScreen(
                             )
                             isAnimatingBullet = false
                             bulletRelativePos.snapTo(0f)
+                            flashDamage(pair.second)
                         }
                     }
                 }
@@ -344,7 +360,8 @@ fun GameScreen(
                                     player.name == (myChoice["target"] as String).substringAfter(";"))) "Shoot"
                                 else "",
                         blocked = isAnimating && j in showStopedPlayers,
-                        isMe = player.id == meId
+                        isMe = player.id == meId,
+                        damageFlashTrigger = damageFlashTriggers[player.id] ?: 0
                         )
 
                     //Text(
