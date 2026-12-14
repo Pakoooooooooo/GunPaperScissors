@@ -1,0 +1,40 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="3061.4dp"
+    android:height="3061.4dp"
+    android:viewportWidth="3061.4"
+    android:viewportHeight="3061.4">
+  <path
+      android:pathData="M762.5,2744.5c-41.3,4.5 -79,19.3 -109.5,41.5c245.4,171.6 543.4,273.1 865,275.4c3.7,0 7.5,0.1 11.2,0.1s7.5,0 11.2,-0.1c321.6,-2.3 619.6,-103.8 865,-275.4c-29.9,-21.7 -66.6,-36.4 -107,-41.2c-26.8,-3.1 -53.4,-7.9 -79.6,-14.4l-290.9,-79.2l-777.5,-5.1L836.9,2731C812.4,2737.2 787.6,2741.7 762.5,2744.5z"
+      android:fillColor="#5C5B5A"/>
+  <path
+      android:pathData="M1573.7,2910.5a38,263.4 64.5,1 0,475.6 -226.5a38,263.4 64.5,1 0,-475.6 226.5z"
+      android:strokeWidth="5"
+      android:fillColor="#00000000"
+      android:strokeColor="#E8BE04"/>
+  <path
+      android:pathData="M1225.8,2833a38,263.5 115.5,1 0,32.7 -68.6a38,263.5 115.5,1 0,-32.7 68.6z"
+      android:strokeWidth="5"
+      android:fillColor="#00000000"
+      android:strokeColor="#E8BE04"/>
+  <path
+      android:pathData="M1996.9,2675.8H1053c0,0 393.7,249.8 476.2,246.8C1634.4,2918.6 1996.9,2675.8 1996.9,2675.8z"
+      android:fillColor="#5C5B5A"/>
+  <path
+      android:pathData="M2014.3,2666.2c-17,-6.8 -43.9,-24.8 -96.4,-29.4c-81,-7.1 -205.2,8.4 -386.2,8.5h-5c-181,-0.1 -305.2,-15.6 -386.2,-8.5c-52.5,4.6 -79.4,22.6 -96.4,29.4l-24.5,15.4c0,5.1 11.6,9.7 30.4,13.1c28.8,5.1 281.6,19.4 465.3,20.1h10.7h6.4h10.7c183.7,-0.8 436.5,-15 465.3,-20.1c18.8,-3.3 30.4,-8 30.4,-13.1L2014.3,2666.2z"
+      android:fillColor="#403F3E"/>
+  <path
+      android:pathData="M1529.2,2941m-41.5,0a41.5,41.5 0,1 1,83 0a41.5,41.5 0,1 1,-83 0"
+      android:strokeWidth="24"
+      android:fillColor="#00000000"
+      android:strokeColor="#E8BE04"/>
+  <path
+      android:pathData="M1565.9,2923.4a8.9,12.9 62.3,1 0,22.8 -12a8.9,12.9 62.3,1 0,-22.8 12z"
+      android:strokeWidth="9"
+      android:fillColor="#00000000"
+      android:strokeColor="#E8BE04"/>
+  <path
+      android:pathData="M1476.6,2924.7a8.9,12.9 117.7,1 0,8.3 -15.8a8.9,12.9 117.7,1 0,-8.3 15.8z"
+      android:strokeWidth="9"
+      android:fillColor="#00000000"
+      android:strokeColor="#E8BE04"/>
+</vector>
