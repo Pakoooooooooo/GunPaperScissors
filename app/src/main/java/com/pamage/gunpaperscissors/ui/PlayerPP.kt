@@ -59,8 +59,19 @@ fun PlayerPP(
             modifier = Modifier.fillMaxSize()
         )
         Image(
-            painter = painterResource(id = R.drawable.face_no_bg),
+            painter = painterResource(id = R.drawable.skin_0),
             contentDescription = null,
+            modifier = Modifier.fillMaxSize()
+        )
+        Image(
+            painter = painterResource(id = R.drawable.mouth_glasses),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize()
+        )
+        Image(
+            painter = painterResource(id = R.drawable.clothes_0),
+            contentDescription = null,
+            alignment = Alignment.BottomCenter,
             modifier = Modifier.fillMaxSize()
         )
         when (action) {
