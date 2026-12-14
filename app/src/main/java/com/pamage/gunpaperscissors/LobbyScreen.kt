@@ -103,7 +103,9 @@ fun LobbyScreen(
                                 verticalAlignment = Alignment.CenterVertically) {
                                 PlayerPP(
                                     Modifier.fillMaxHeight(),
-                                    backgroundIndex = p.backgroundIndex
+                                    backgroundIndex = p.backgroundIndex,
+                                    skinIndex = p.skinIndex,
+                                    clothesIndex = p.clothesIndex
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(

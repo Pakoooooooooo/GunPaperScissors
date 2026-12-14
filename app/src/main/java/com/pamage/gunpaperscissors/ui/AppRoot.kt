@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 fun AppRoot(
     uiState: MainViewModel.UiState,
     playerWins: Map<String, Int>,
-    onNameConfirm: (String, Int) -> Unit,
+    onNameConfirm: (String, Int, Int, Int) -> Unit,
     onLanguageSelected: (String) -> Unit,
     selectedLanguage: String,
     onCreateGame: () -> Unit,
@@ -152,6 +152,8 @@ fun AppRoot(
                 NameScreen(
                     initial = uiState.playerName ?: "",
                     initialBackgroundIndex = uiState.playerBackgroundIndex,
+                    initialSkinIndex = uiState.playerSkinIndex,
+                    initialClothesIndex = uiState.playerClothesIndex,
                     selectedLanguage = selectedLanguage,
                     onLanguageSelected = onLanguageSelected,
                     onConfirm = onNameConfirm

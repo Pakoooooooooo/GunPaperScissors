@@ -41,18 +41,31 @@ import com.pamage.gunpaperscissors.ui.theme.MenuButton
 import com.pamage.gunpaperscissors.ui.theme.ShiFuMiPlusTheme
 import com.pamage.gunpaperscissors.AppLanguage
 import com.pamage.gunpaperscissors.R
+import com.pamage.gunpaperscissors.domain.normalizedClothesIndex
+import com.pamage.gunpaperscissors.domain.randomClothesIndex
 
 @Composable
 fun NameScreen(
     initial: String = "",
     initialBackgroundIndex: Int? = null,
+    initialSkinIndex: Int? = null,
+    initialClothesIndex: Int? = null,
     selectedLanguage: String = AppLanguage.DEFAULT_LANGUAGE,
     onLanguageSelected: (String) -> Unit = {},
-    onConfirm: (String, Int) -> Unit
+    onConfirm: (String, Int, Int, Int) -> Unit
 ) {
     var name by rememberSaveable { mutableStateOf(initial) }
     var backgroundIndex by rememberSaveable {
         mutableIntStateOf(initialBackgroundIndex ?: (0..6).random())
+    }
+    var skinIndex by rememberSaveable {
+        mutableIntStateOf(initialSkinIndex ?: (0..6).random())
+    }
+    var clothesIndex by rememberSaveable {
+        mutableIntStateOf(
+            initialClothesIndex?.let { normalizedClothesIndex(backgroundIndex, it) }
+                ?: randomClothesIndex(backgroundIndex)
+        )
     }
     var languageMenuExpanded by remember { mutableStateOf(false) }
     Box(
@@ -72,7 +85,12 @@ fun NameScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                PlayerPP(Modifier.size(150.dp), backgroundIndex = backgroundIndex)
+                PlayerPP(
+                    Modifier.size(150.dp),
+                    backgroundIndex = backgroundIndex,
+                    skinIndex = skinIndex,
+                    clothesIndex = clothesIndex
+                )
             }
             Spacer(modifier = Modifier.height(50.dp))
             Text(
@@ -141,7 +159,11 @@ fun NameScreen(
             }
             MenuButton(
                 stringResource(R.string.confirm),
-                { if (name.isNotBlank()) onConfirm(name.trim(), backgroundIndex) },
+                {
+                    if (name.isNotBlank()) {
+                        onConfirm(name.trim(), backgroundIndex, skinIndex, clothesIndex)
+                    }
+                },
                 name.isNotBlank()
             )
             Spacer(modifier = Modifier.height(120.dp))
@@ -155,6 +177,6 @@ fun NameScreenPreview(){
     ShiFuMiPlusTheme(darkTheme = false, dynamicColor = false) {
         NameScreen(
             "Jeanne-Alexandra"
-        ) { _, _ -> }
+        ) { _, _, _, _ -> }
     }
 }

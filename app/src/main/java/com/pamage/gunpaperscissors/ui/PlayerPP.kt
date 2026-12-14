@@ -26,7 +26,9 @@ fun PlayerPP(
     action: String = "",
     blocked: Boolean = false,
     damageFlashTrigger: Int = 0,
-    backgroundIndex: Int = 0
+    backgroundIndex: Int = 0,
+    skinIndex: Int = 0,
+    clothesIndex: Int = 0
     ){
     var isHit by remember { mutableStateOf(false) }
     LaunchedEffect(damageFlashTrigger) {
@@ -59,7 +61,17 @@ fun PlayerPP(
             modifier = Modifier.fillMaxSize()
         )
         Image(
-            painter = painterResource(id = R.drawable.skin_0),
+            painter = painterResource(
+                id = when (skinIndex) {
+                    1 -> R.drawable.skin_1
+                    2 -> R.drawable.skin_2
+                    3 -> R.drawable.skin_3
+                    4 -> R.drawable.skin_4
+                    5 -> R.drawable.skin_5
+                    6 -> R.drawable.skin_6
+                    else -> R.drawable.skin_0
+                }
+            ),
             contentDescription = null,
             modifier = Modifier.fillMaxSize()
         )
@@ -69,7 +81,17 @@ fun PlayerPP(
             modifier = Modifier.fillMaxSize()
         )
         Image(
-            painter = painterResource(id = R.drawable.clothes_0),
+            painter = painterResource(
+                id = when (clothesIndex) {
+                    1 -> R.drawable.clothes_1
+                    2 -> R.drawable.clothes_2
+                    3 -> R.drawable.clothes_3
+                    4 -> R.drawable.clothes_4
+                    5 -> R.drawable.clothes_5
+                    6 -> R.drawable.clothes_6
+                    else -> R.drawable.clothes_0
+                }
+            ),
             contentDescription = null,
             alignment = Alignment.BottomCenter,
             modifier = Modifier.fillMaxSize()

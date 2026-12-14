@@ -126,6 +126,8 @@ class FriendsScannerActivity : ComponentActivity() {
                         val meName = intent.getStringExtra("player_name")
                             ?: return@FriendsScannerScreen
                         val meBackgroundIndex = intent.getIntExtra("player_background_index", 0)
+                        val meSkinIndex = intent.getIntExtra("player_skin_index", 0)
+                        val meClothesIndex = intent.getIntExtra("player_clothes_index", 0)
                         lifecycleScope.launch {
                             val verifiedProfile = try {
                                 FriendsStore.findUserProfile(profile.id) ?: profile
@@ -134,7 +136,13 @@ class FriendsScannerActivity : ComponentActivity() {
                             }
                             FriendsStore.addMutualFriend(
                                 this@FriendsScannerActivity,
-                                FriendProfile(meId, meName, meBackgroundIndex),
+                                FriendProfile(
+                                    meId,
+                                    meName,
+                                    meBackgroundIndex,
+                                    meSkinIndex,
+                                    meClothesIndex
+                                ),
                                 verifiedProfile
                             )
                             finish()
@@ -323,7 +331,9 @@ fun FriendsScannerScreen(
                     ){
                         PlayerPP(
                             Modifier.size(40.dp),
-                            backgroundIndex = scannedProfile.backgroundIndex
+                            backgroundIndex = scannedProfile.backgroundIndex,
+                            skinIndex = scannedProfile.skinIndex,
+                            clothesIndex = scannedProfile.clothesIndex
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(

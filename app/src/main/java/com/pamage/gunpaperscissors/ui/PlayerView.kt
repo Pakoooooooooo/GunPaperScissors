@@ -48,7 +48,9 @@ fun PlayerView(
                 if (player.protectedLastTurn && !isMe) "BrokenShield" else action,
                 blocked = blocked,
                 damageFlashTrigger = damageFlashTrigger,
-                backgroundIndex = player.backgroundIndex
+                backgroundIndex = player.backgroundIndex,
+                skinIndex = player.skinIndex,
+                clothesIndex = player.clothesIndex
             )
             Text(
                 player.name,

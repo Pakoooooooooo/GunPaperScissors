@@ -17,6 +17,7 @@ import com.pamage.gunpaperscissors.data.FirestoreRepository
 import com.pamage.gunpaperscissors.presentation.MainViewModel
 import com.pamage.gunpaperscissors.ui.AppRoot
 import com.pamage.gunpaperscissors.ui.theme.ShiFuMiPlusTheme
+import com.pamage.gunpaperscissors.domain.normalizedClothesIndex
 import androidx.core.content.edit
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -57,15 +58,38 @@ class AppActivity : ComponentActivity() {
                     prefs.edit { putInt("player_background_index", it) }
                 }
             }
+        val savedSkinIndex = prefs.getInt("player_skin_index", -1)
+            .takeIf { it in 0..6 }
+            ?: (0..6).random().also {
+                if (!savedName.isNullOrBlank()) {
+                    prefs.edit { putInt("player_skin_index", it) }
+                }
+            }
+        val savedClothesIndex = normalizedClothesIndex(
+            savedBackgroundIndex,
+            prefs.getInt("player_clothes_index", 0)
+        )
         var savedId = prefs.getString("player_id", null)
         if (!savedName.isNullOrBlank()) {
             if (savedId.isNullOrBlank()) {
                 savedId = java.util.UUID.randomUUID().toString().replace("-", "").uppercase().take(8)
                 prefs.edit { putString("player_id", savedId) }
             }
-            viewModel.setPlayer(savedName, savedId, savedBackgroundIndex)
+            viewModel.setPlayer(
+                savedName,
+                savedId,
+                savedBackgroundIndex,
+                savedSkinIndex,
+                savedClothesIndex
+            )
             viewModel.navigateTo(MainViewModel.Screen.MainMenu)
-            publishFriendProfile(savedId, savedName, savedBackgroundIndex)
+            publishFriendProfile(
+                savedId,
+                savedName,
+                savedBackgroundIndex,
+                savedSkinIndex,
+                savedClothesIndex
+            )
         }
         openGameFromIntent(intent)
 
@@ -80,31 +104,53 @@ class AppActivity : ComponentActivity() {
                     player.id to prefs.getInt(playerWinKey(player.id), 0)
                 }
                 val currentBackgroundIndex = state.playerBackgroundIndex ?: savedBackgroundIndex
+                val currentSkinIndex = state.playerSkinIndex ?: savedSkinIndex
+                val currentClothesIndex = state.playerClothesIndex ?: savedClothesIndex
 
                 AppRoot(
                     uiState = state,
                     playerWins = playerWins,
                     selectedLanguage = AppLanguage.selectedLanguage(this@AppActivity),
-                    onNameConfirm = { name, backgroundIndex ->
+                    onNameConfirm = { name, backgroundIndex, skinIndex, clothesIndex ->
                         val id = prefs.getString("player_id", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").uppercase().take(8)
                         prefs.edit {
                             putString("player_name", name)
                             putString("player_id", id)
                             putInt("player_background_index", backgroundIndex)
+                            putInt("player_skin_index", skinIndex)
+                            putInt("player_clothes_index", clothesIndex)
                         }
-                        viewModel.setPlayer(name, id, backgroundIndex)
+                        viewModel.setPlayer(name, id, backgroundIndex, skinIndex, clothesIndex)
                         viewModel.navigateTo(MainViewModel.Screen.MainMenu)
-                        publishFriendProfile(id, name, backgroundIndex)
+                        publishFriendProfile(
+                            id,
+                            name,
+                            backgroundIndex,
+                            skinIndex,
+                            clothesIndex
+                        )
                     },
                     onLanguageSelected = { languageTag ->
                         prefs.edit { putString(AppLanguage.PREFERENCE_KEY, languageTag) }
                         recreate()
                     },
                     onCreateGame = { viewModel.createGame() },
-                    onJoinRequest = { id -> viewModel.joinGame(id, currentBackgroundIndex) },
+                    onJoinRequest = {
+                        id -> viewModel.joinGame(
+                            id,
+                            currentBackgroundIndex,
+                            currentSkinIndex,
+                            currentClothesIndex
+                        )
+                    },
                     onJoinInviteRequest = { gameId, inviteId ->
                         val playerId = prefs.getString("player_id", null).orEmpty()
-                        viewModel.joinGame(gameId, currentBackgroundIndex) { joined ->
+                        viewModel.joinGame(
+                            gameId,
+                            currentBackgroundIndex,
+                            currentSkinIndex,
+                            currentClothesIndex
+                        ) { joined ->
                             if (!joined) {
                                 lifecycleScope.launch {
                                     try {
@@ -142,6 +188,8 @@ class AppActivity : ComponentActivity() {
                         intent.putExtra("player_id", prefs.getString("player_id", null))
                         intent.putExtra("player_name", prefs.getString("player_name", null))
                         intent.putExtra("player_background_index", currentBackgroundIndex)
+                        intent.putExtra("player_skin_index", currentSkinIndex)
+                        intent.putExtra("player_clothes_index", currentClothesIndex)
                         startActivity(intent)
                     },
                     onNavigateToMain = { viewModel.navigateTo(MainViewModel.Screen.MainMenu) },
@@ -220,12 +268,20 @@ class AppActivity : ComponentActivity() {
     private fun publishFriendProfile(
         playerId: String,
         playerName: String,
-        backgroundIndex: Int
+        backgroundIndex: Int,
+        skinIndex: Int,
+        clothesIndex: Int
     ) {
         lifecycleScope.launch {
             try {
                 FriendsStore.registerUserProfile(
-                    FriendProfile(playerId, playerName, backgroundIndex)
+                    FriendProfile(
+                        playerId,
+                        playerName,
+                        backgroundIndex,
+                        skinIndex,
+                        clothesIndex
+                    )
                 )
             } catch (_: Exception) {
                 Toast.makeText(

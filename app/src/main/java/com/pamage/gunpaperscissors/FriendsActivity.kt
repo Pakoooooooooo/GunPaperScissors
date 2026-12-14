@@ -90,6 +90,8 @@ class FriendsActivity : ComponentActivity() {
         val playerId = intent.getStringExtra("player_id") ?: ""
         val playerName = intent.getStringExtra("player_name") ?: ""
         val playerBackgroundIndex = intent.getIntExtra("player_background_index", 0)
+        val playerSkinIndex = intent.getIntExtra("player_skin_index", 0)
+        val playerClothesIndex = intent.getIntExtra("player_clothes_index", 0)
 
         setContent {
             ShiFuMiPlusTheme {
@@ -97,12 +99,16 @@ class FriendsActivity : ComponentActivity() {
                     playerId = playerId,
                     playerName = playerName,
                     playerBackgroundIndex = playerBackgroundIndex,
+                    playerSkinIndex = playerSkinIndex,
+                    playerClothesIndex = playerClothesIndex,
                     onOpenScanner = {
                         startActivity(
                             Intent(this, FriendsScannerActivity::class.java).apply {
                                 putExtra("player_id", playerId)
                                 putExtra("player_name", playerName)
                                 putExtra("player_background_index", playerBackgroundIndex)
+                                putExtra("player_skin_index", playerSkinIndex)
+                                putExtra("player_clothes_index", playerClothesIndex)
                             }
                         )
                     },
@@ -119,6 +125,8 @@ fun FriendsScreen(
     playerId: String,
     playerName: String,
     playerBackgroundIndex: Int = 0,
+    playerSkinIndex: Int = 0,
+    playerClothesIndex: Int = 0,
     onOpenScanner: () -> Unit,
     onBack: () -> Unit,
     previewFriends: List<FriendProfile>? = null,
@@ -141,8 +149,20 @@ fun FriendsScreen(
     }
     var isCreatingGame by remember { mutableStateOf(false) }
     var showFriendLimitDialog by remember { mutableStateOf(false) }
-    val qrBitmap = remember(playerId, playerName, playerBackgroundIndex) { generateQrBitmap(
-FriendsStore.encodeCurrentUser(playerId, playerName, playerBackgroundIndex),
+    val qrBitmap = remember(
+        playerId,
+        playerName,
+        playerBackgroundIndex,
+        playerSkinIndex,
+        playerClothesIndex
+    ) { generateQrBitmap(
+FriendsStore.encodeCurrentUser(
+    playerId,
+    playerName,
+    playerBackgroundIndex,
+    playerSkinIndex,
+    playerClothesIndex
+),
 foreground,
 background
     ) }
@@ -370,7 +390,9 @@ onDispose {
                                 verticalAlignment = Alignment.CenterVertically) {
                                 PlayerPP(
                                     Modifier.fillMaxHeight(),
-                                    backgroundIndex = friend.backgroundIndex
+                                    backgroundIndex = friend.backgroundIndex,
+                                    skinIndex = friend.skinIndex,
+                                    clothesIndex = friend.clothesIndex
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
@@ -404,7 +426,9 @@ onDispose {
                                 val gameId = FirestoreRepository.createGame(
                                     playerId,
                                     playerName,
-                                    playerBackgroundIndex
+                                    playerBackgroundIndex,
+                                    playerSkinIndex,
+                                    playerClothesIndex
                                 )
                                 if (gameId.isBlank()) {
                                     Toast.makeText(context, context.getString(R.string.could_not_create_game), Toast.LENGTH_SHORT).show()

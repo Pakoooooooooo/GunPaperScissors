@@ -7,6 +7,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Source
+import com.pamage.gunpaperscissors.domain.normalizedClothesIndex
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.tasks.await
@@ -177,13 +178,25 @@ object FirestoreRepository {
         }
     }
 
-    suspend fun createGame(hostId: String, hostName: String, backgroundIndex: Int = 0): String {
+    suspend fun createGame(
+        hostId: String,
+        hostName: String,
+        backgroundIndex: Int = 0,
+        skinIndex: Int = 0,
+        clothesIndex: Int = 0
+    ): String {
         val id = generateId()
         val docRef = games.document(id)
         val payload = mapOf(
             "code" to id,
             "players" to listOf(
-                mapOf("id" to hostId, "name" to hostName, "backgroundIndex" to backgroundIndex)
+                mapOf(
+                    "id" to hostId,
+                    "name" to hostName,
+                    "backgroundIndex" to backgroundIndex,
+                    "skinIndex" to skinIndex,
+                    "clothesIndex" to normalizedClothesIndex(backgroundIndex, clothesIndex)
+                )
             ),
             "started" to false,
             "turn" to 0,
@@ -198,7 +211,9 @@ object FirestoreRepository {
         idRaw: String,
         playerId: String,
         name: String,
-        backgroundIndex: Int = 0
+        backgroundIndex: Int = 0,
+        skinIndex: Int = 0,
+        clothesIndex: Int = 0
     ): Boolean {
         val id = normalizeId(idRaw)
         if (id.isBlank()) return false
@@ -222,6 +237,8 @@ object FirestoreRepository {
                 "id" to playerId,
                 "name" to name,
                 "backgroundIndex" to backgroundIndex,
+                "skinIndex" to skinIndex,
+                "clothesIndex" to normalizedClothesIndex(backgroundIndex, clothesIndex),
                 "lives" to 3,
                 "bullets" to 2,
                 "protectedLastTurn" to false,
@@ -239,7 +256,9 @@ object FirestoreRepository {
                             mapOf(
                                 "id" to playerId,
                                 "name" to name,
-                                "backgroundIndex" to backgroundIndex
+                                "backgroundIndex" to backgroundIndex,
+                                "skinIndex" to skinIndex,
+                                "clothesIndex" to normalizedClothesIndex(backgroundIndex, clothesIndex)
                             )
                         ),
                         "playersState" to nextPlayersState
@@ -279,7 +298,9 @@ object FirestoreRepository {
                 val nextPlayers = latestPlayers + mapOf(
                     "id" to playerId,
                     "name" to name,
-                    "backgroundIndex" to backgroundIndex
+                    "backgroundIndex" to backgroundIndex,
+                    "skinIndex" to skinIndex,
+                    "clothesIndex" to normalizedClothesIndex(backgroundIndex, clothesIndex)
                 )
                 val existingStates = (latest.get("playersState") as? List<*>)
                     ?.mapNotNull { it as? Map<*, *> }
@@ -291,6 +312,11 @@ object FirestoreRepository {
                         "id" to id,
                         "name" to (player["name"] as? String ?: ""),
                         "backgroundIndex" to ((player["backgroundIndex"] as? Number)?.toInt() ?: 0),
+                        "skinIndex" to ((player["skinIndex"] as? Number)?.toInt() ?: 0),
+                        "clothesIndex" to normalizedClothesIndex(
+                            (player["backgroundIndex"] as? Number)?.toInt() ?: 0,
+                            (player["clothesIndex"] as? Number)?.toInt() ?: 0
+                        ),
                         "lives" to 3,
                         "bullets" to 2,
                         "protectedLastTurn" to false,
@@ -448,13 +474,29 @@ object FirestoreRepository {
                         (existingState["backgroundIndex"] as? Number)?.toInt()
                             ?: (entry["backgroundIndex"] as? Number)?.toInt()
                             ?: 0
-                        )
+                        ),
+                    "skinIndex" to (
+                        (existingState["skinIndex"] as? Number)?.toInt()
+                            ?: (entry["skinIndex"] as? Number)?.toInt()
+                            ?: 0
+                        ),
+                    "clothesIndex" to normalizedClothesIndex(
+                        (entry["backgroundIndex"] as? Number)?.toInt() ?: 0,
+                        (existingState["clothesIndex"] as? Number)?.toInt()
+                            ?: (entry["clothesIndex"] as? Number)?.toInt()
+                            ?: 0
+                    )
                 )
             } else {
                 mapOf(
                     "id" to id,
                     "name" to name,
                     "backgroundIndex" to ((entry["backgroundIndex"] as? Number)?.toInt() ?: 0),
+                    "skinIndex" to ((entry["skinIndex"] as? Number)?.toInt() ?: 0),
+                    "clothesIndex" to normalizedClothesIndex(
+                        (entry["backgroundIndex"] as? Number)?.toInt() ?: 0,
+                        (entry["clothesIndex"] as? Number)?.toInt() ?: 0
+                    ),
                     "lives" to 3,
                     "bullets" to 2,
                     "protectedLastTurn" to false,
@@ -520,10 +562,23 @@ object FirestoreRepository {
                             (player["backgroundIndex"] as? Number)?.toInt()
                                 ?: (player["backgroundIndex"] as? String)?.toIntOrNull()
                                 ?: 0
+                        val participantSkinIndex =
+                            (player["skinIndex"] as? Number)?.toInt()
+                                ?: (player["skinIndex"] as? String)?.toIntOrNull()
+                                ?: 0
+                        val participantClothesIndex =
+                            (player["clothesIndex"] as? Number)?.toInt()
+                                ?: (player["clothesIndex"] as? String)?.toIntOrNull()
+                                ?: 0
                         participantId to mapOf(
                             "id" to participantId,
                             "name" to participantName,
-                            "backgroundIndex" to participantBackgroundIndex
+                            "backgroundIndex" to participantBackgroundIndex,
+                            "skinIndex" to participantSkinIndex,
+                            "clothesIndex" to normalizedClothesIndex(
+                                participantBackgroundIndex,
+                                participantClothesIndex
+                            )
                         )
                     }
                     .toMap()
@@ -543,6 +598,11 @@ object FirestoreRepository {
                         "id" to (player["id"] as? String ?: ""),
                         "name" to (player["name"] as? String ?: ""),
                         "backgroundIndex" to ((player["backgroundIndex"] as? Number)?.toInt() ?: 0),
+                        "skinIndex" to ((player["skinIndex"] as? Number)?.toInt() ?: 0),
+                        "clothesIndex" to normalizedClothesIndex(
+                            (player["backgroundIndex"] as? Number)?.toInt() ?: 0,
+                            (player["clothesIndex"] as? Number)?.toInt() ?: 0
+                        ),
                         "lives" to 3,
                         "bullets" to 2,
                         "protectedLastTurn" to false,
@@ -603,6 +663,11 @@ object FirestoreRepository {
                     "id" to (entry["id"] as? String ?: ""),
                     "name" to (entry["name"] as? String ?: ""),
                     "backgroundIndex" to ((entry["backgroundIndex"] as? Number)?.toInt() ?: 0),
+                    "skinIndex" to ((entry["skinIndex"] as? Number)?.toInt() ?: 0),
+                    "clothesIndex" to normalizedClothesIndex(
+                        (entry["backgroundIndex"] as? Number)?.toInt() ?: 0,
+                        (entry["clothesIndex"] as? Number)?.toInt() ?: 0
+                    ),
                     "lives" to 3,
                     "bullets" to 2,
                     "protectedLastTurn" to false,

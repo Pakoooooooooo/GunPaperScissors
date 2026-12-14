@@ -8,28 +8,63 @@ import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
+import com.pamage.gunpaperscissors.domain.normalizedClothesIndex
 import kotlinx.coroutines.tasks.await
 
 data class FriendProfile(
     val id: String,
     val name: String,
-    val backgroundIndex: Int = 0
+    val backgroundIndex: Int = 0,
+    val skinIndex: Int = 0,
+    val clothesIndex: Int = 0
 ) {
-    fun encode(): String = "v2|$id|$backgroundIndex|$name"
+    fun encode(): String =
+        "v4|$id|$backgroundIndex|$skinIndex|${normalizedClothesIndex(backgroundIndex, clothesIndex)}|$name"
 
     companion object {
         fun decode(raw: String): FriendProfile? {
-            val parts = raw.split("|", limit = 4)
-            val profile = if (parts.size == 4 && parts[0] == "v2") {
+            val profile = if (raw.startsWith("v4|")) {
+                val parts = raw.split("|", limit = 6)
+                if (parts.size != 6) return null
+                FriendProfile(
+                    id = parts[1].trim(),
+                    name = parts[5].trim(),
+                    backgroundIndex = parts[2].toIntOrNull()?.takeIf { it in 0..6 } ?: 0,
+                    skinIndex = parts[3].toIntOrNull()?.takeIf { it in 0..6 } ?: 0,
+                    clothesIndex = normalizedClothesIndex(
+                        parts[2].toIntOrNull()?.takeIf { it in 0..6 } ?: 0,
+                        parts[4].toIntOrNull() ?: 0
+                    )
+                )
+            } else if (raw.startsWith("v3|")) {
+                val parts = raw.split("|", limit = 5)
+                if (parts.size != 5) return null
+                val backgroundIndex = parts[2].toIntOrNull()?.takeIf { it in 0..6 } ?: 0
+                FriendProfile(
+                    id = parts[1].trim(),
+                    name = parts[4].trim(),
+                    backgroundIndex = backgroundIndex,
+                    skinIndex = parts[3].toIntOrNull()?.takeIf { it in 0..6 } ?: 0,
+                    clothesIndex = normalizedClothesIndex(backgroundIndex, 0)
+                )
+            } else if (raw.startsWith("v2|")) {
+                val parts = raw.split("|", limit = 4)
+                if (parts.size != 4) return null
+                val backgroundIndex = parts[2].toIntOrNull()?.takeIf { it in 0..6 } ?: 0
                 FriendProfile(
                     id = parts[1].trim(),
                     name = parts[3].trim(),
-                    backgroundIndex = parts[2].toIntOrNull()?.takeIf { it in 0..6 } ?: 0
+                    backgroundIndex = backgroundIndex,
+                    clothesIndex = normalizedClothesIndex(backgroundIndex, 0)
                 )
             } else {
                 val legacyParts = raw.split("|", limit = 2)
                 if (legacyParts.size != 2) return null
-                FriendProfile(legacyParts[0].trim(), legacyParts[1].trim())
+                FriendProfile(
+                    legacyParts[0].trim(),
+                    legacyParts[1].trim(),
+                    clothesIndex = normalizedClothesIndex(0, 0)
+                )
             }
             val id = profile.id
             val name = profile.name
@@ -55,8 +90,19 @@ object FriendsStore {
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
-    fun encodeCurrentUser(playerId: String, playerName: String, backgroundIndex: Int): String =
-        FriendProfile(playerId, playerName, backgroundIndex).encode()
+    fun encodeCurrentUser(
+        playerId: String,
+        playerName: String,
+        backgroundIndex: Int,
+        skinIndex: Int,
+        clothesIndex: Int
+    ): String = FriendProfile(
+        playerId,
+        playerName,
+        backgroundIndex,
+        skinIndex,
+        normalizedClothesIndex(backgroundIndex, clothesIndex)
+    ).encode()
 
     suspend fun registerUserProfile(profile: FriendProfile) {
         db.collection(FRIENDS_COLLECTION)
@@ -64,7 +110,12 @@ object FriendsStore {
             .set(
                 mapOf(
                     "name" to profile.name,
-                    "backgroundIndex" to profile.backgroundIndex.coerceIn(0, 6)
+                    "backgroundIndex" to profile.backgroundIndex.coerceIn(0, 6),
+                    "skinIndex" to profile.skinIndex.coerceIn(0, 6),
+                    "clothesIndex" to normalizedClothesIndex(
+                        profile.backgroundIndex,
+                        profile.clothesIndex
+                    )
                 ),
                 SetOptions.merge()
             )
@@ -83,7 +134,18 @@ object FriendsStore {
             ?.toInt()
             ?.takeIf { it in 0..6 }
             ?: 0
-        return FriendProfile(playerId, name, backgroundIndex)
+        val skinIndex = snapshot.getLong("skinIndex")
+            ?.toInt()
+            ?.takeIf { it in 0..6 }
+            ?: 0
+        val clothesIndex = snapshot.getLong("clothesIndex")?.toInt() ?: 0
+        return FriendProfile(
+            playerId,
+            name,
+            backgroundIndex,
+            skinIndex,
+            normalizedClothesIndex(backgroundIndex, clothesIndex)
+        )
     }
 
     fun getFriends(context: Context, playerId: String): List<FriendProfile> {
@@ -131,7 +193,18 @@ object FriendsStore {
                     ?.toInt()
                     ?.takeIf { it in 0..6 }
                     ?: 0
-                FriendProfile(id, name, backgroundIndex)
+                val skinIndex = (map["skinIndex"] as? Number)
+                    ?.toInt()
+                    ?.takeIf { it in 0..6 }
+                    ?: 0
+                val clothesIndex = (map["clothesIndex"] as? Number)?.toInt() ?: 0
+                FriendProfile(
+                    id,
+                    name,
+                    backgroundIndex,
+                    skinIndex,
+                    normalizedClothesIndex(backgroundIndex, clothesIndex)
+                )
             }
             ?.distinctBy { it.id }
             ?.sortedBy { it.name.lowercase() }
@@ -206,11 +279,21 @@ object FriendsStore {
                     mapOf(
                         "name" to currentUser.name,
                         "backgroundIndex" to currentUser.backgroundIndex.coerceIn(0, 6),
+                        "skinIndex" to currentUser.skinIndex.coerceIn(0, 6),
+                        "clothesIndex" to normalizedClothesIndex(
+                            currentUser.backgroundIndex,
+                            currentUser.clothesIndex
+                        ),
                         "friends" to myUpdatedList.map {
                             mapOf(
                                 "id" to it.id,
                                 "name" to it.name,
-                                "backgroundIndex" to it.backgroundIndex.coerceIn(0, 6)
+                                "backgroundIndex" to it.backgroundIndex.coerceIn(0, 6),
+                                "skinIndex" to it.skinIndex.coerceIn(0, 6),
+                                "clothesIndex" to normalizedClothesIndex(
+                                    it.backgroundIndex,
+                                    it.clothesIndex
+                                )
                             )
                         }
                     ),
@@ -222,11 +305,21 @@ object FriendsStore {
                     mapOf(
                         "name" to friend.name,
                         "backgroundIndex" to friend.backgroundIndex.coerceIn(0, 6),
+                        "skinIndex" to friend.skinIndex.coerceIn(0, 6),
+                        "clothesIndex" to normalizedClothesIndex(
+                            friend.backgroundIndex,
+                            friend.clothesIndex
+                        ),
                         "friends" to friendUpdatedList.map {
                             mapOf(
                                 "id" to it.id,
                                 "name" to it.name,
-                                "backgroundIndex" to it.backgroundIndex.coerceIn(0, 6)
+                                "backgroundIndex" to it.backgroundIndex.coerceIn(0, 6),
+                                "skinIndex" to it.skinIndex.coerceIn(0, 6),
+                                "clothesIndex" to normalizedClothesIndex(
+                                    it.backgroundIndex,
+                                    it.clothesIndex
+                                )
                             )
                         }
                     ),
@@ -266,7 +359,12 @@ object FriendsStore {
                             mapOf(
                                 "id" to it.id,
                                 "name" to it.name,
-                                "backgroundIndex" to it.backgroundIndex.coerceIn(0, 6)
+                                "backgroundIndex" to it.backgroundIndex.coerceIn(0, 6),
+                                "skinIndex" to it.skinIndex.coerceIn(0, 6),
+                                "clothesIndex" to normalizedClothesIndex(
+                                    it.backgroundIndex,
+                                    it.clothesIndex
+                                )
                             )
                         }
                     ),
@@ -280,7 +378,12 @@ object FriendsStore {
                             mapOf(
                                 "id" to it.id,
                                 "name" to it.name,
-                                "backgroundIndex" to it.backgroundIndex.coerceIn(0, 6)
+                                "backgroundIndex" to it.backgroundIndex.coerceIn(0, 6),
+                                "skinIndex" to it.skinIndex.coerceIn(0, 6),
+                                "clothesIndex" to normalizedClothesIndex(
+                                    it.backgroundIndex,
+                                    it.clothesIndex
+                                )
                             )
                         }
                     ),

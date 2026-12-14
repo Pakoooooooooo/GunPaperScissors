@@ -6,6 +6,7 @@ import com.pamage.gunpaperscissors.FriendsStore
 import com.pamage.gunpaperscissors.GameDebugLogStore
 import com.pamage.gunpaperscissors.data.FirestoreRepository
 import com.pamage.gunpaperscissors.domain.PlayerState
+import com.pamage.gunpaperscissors.domain.normalizedClothesIndex
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,8 @@ class MainViewModel : ViewModel() {
         val playerName: String? = null,
         val playerId: String? = null,
         val playerBackgroundIndex: Int? = null,
+        val playerSkinIndex: Int? = null,
+        val playerClothesIndex: Int? = null,
         val currentGameId: String? = null,
         val currentPlayers: List<PlayerState> = emptyList(),
         val started: Boolean = false,
@@ -61,11 +64,19 @@ class MainViewModel : ViewModel() {
         if (BuildConfig.DEBUG_TOOLS) GameDebugLogStore.startGame(gameId, players())
     }
 
-    fun setPlayer(name: String, id: String, backgroundIndex: Int) {
+    fun setPlayer(
+        name: String,
+        id: String,
+        backgroundIndex: Int,
+        skinIndex: Int,
+        clothesIndex: Int
+    ) {
         _uiState.value = _uiState.value.copy(
             playerName = name,
             playerId = id,
-            playerBackgroundIndex = backgroundIndex
+            playerBackgroundIndex = backgroundIndex,
+            playerSkinIndex = skinIndex,
+            playerClothesIndex = normalizedClothesIndex(backgroundIndex, clothesIndex)
         )
     }
 
@@ -101,6 +112,11 @@ class MainViewModel : ViewModel() {
                         id = (m["id"] as? String) ?: "",
                         name = (m["name"] as? String) ?: "",
                         backgroundIndex = (m["backgroundIndex"] as? Number)?.toInt() ?: 0,
+                        skinIndex = (m["skinIndex"] as? Number)?.toInt() ?: 0,
+                        clothesIndex = normalizedClothesIndex(
+                            (m["backgroundIndex"] as? Number)?.toInt() ?: 0,
+                            (m["clothesIndex"] as? Number)?.toInt() ?: 0
+                        ),
                         lives = (m["lives"] as? Long)?.toInt() ?: (m["lives"] as? Int) ?: 3,
                         bullets = (m["bullets"] as? Long)?.toInt() ?: (m["bullets"] as? Int) ?: 2,
                         protectedLastTurn = (m["protectedLastTurn"] as? Boolean) ?: false,
@@ -133,6 +149,11 @@ class MainViewModel : ViewModel() {
                             id = (m["id"] as? String) ?: "",
                             name = (m["name"] as? String) ?: "",
                             backgroundIndex = (m["backgroundIndex"] as? Number)?.toInt() ?: 0,
+                            skinIndex = (m["skinIndex"] as? Number)?.toInt() ?: 0,
+                            clothesIndex = normalizedClothesIndex(
+                                (m["backgroundIndex"] as? Number)?.toInt() ?: 0,
+                                (m["clothesIndex"] as? Number)?.toInt() ?: 0
+                            ),
                             lives = (m["lives"] as? Long)?.toInt() ?: (m["lives"] as? Int) ?: 3,
                             bullets = (m["bullets"] as? Long)?.toInt() ?: (m["bullets"] as? Int) ?: 2,
                             protectedLastTurn = (m["protectedLastTurn"] as? Boolean) ?: false,
@@ -228,7 +249,9 @@ class MainViewModel : ViewModel() {
             val id = FirestoreRepository.createGame(
                 myId,
                 name,
-                _uiState.value.playerBackgroundIndex ?: 0
+                _uiState.value.playerBackgroundIndex ?: 0,
+                _uiState.value.playerSkinIndex ?: 0,
+                _uiState.value.playerClothesIndex ?: 0
             )
             if (id.isNotBlank()) {
                 startDebugGame(id) { "$name ($myId)" }
@@ -256,6 +279,8 @@ class MainViewModel : ViewModel() {
     fun joinGame(
         idRaw: String,
         backgroundIndex: Int = _uiState.value.playerBackgroundIndex ?: 0,
+        skinIndex: Int = _uiState.value.playerSkinIndex ?: 0,
+        clothesIndex: Int = _uiState.value.playerClothesIndex ?: 0,
         onResult: ((Boolean) -> Unit)? = null
     ) {
         val id = idRaw.trim()
@@ -264,7 +289,14 @@ class MainViewModel : ViewModel() {
         // show loading while attempting to join
         _uiState.value = _uiState.value.copy(screen = Screen.GameJoinLoading)
         scope.launch {
-            val success = FirestoreRepository.joinGame(id, myId, name, backgroundIndex)
+            val success = FirestoreRepository.joinGame(
+                id,
+                myId,
+                name,
+                backgroundIndex,
+                skinIndex,
+                clothesIndex
+            )
             if (success) {
                 startDebugGame(id) { "$name ($myId)" }
                 logDebugEventLazy(id) { "Player joined game: $name ($myId)" }
@@ -334,7 +366,9 @@ class MainViewModel : ViewModel() {
                 mapOf(
                     "id" to player.id,
                     "name" to player.name,
-                    "backgroundIndex" to player.backgroundIndex.toString()
+                    "backgroundIndex" to player.backgroundIndex.toString(),
+                    "skinIndex" to player.skinIndex.toString(),
+                    "clothesIndex" to player.clothesIndex.toString()
                 )
             }
         }
@@ -606,6 +640,8 @@ class MainViewModel : ViewModel() {
                     id = ps.id,
                     name = ps.name,
                     backgroundIndex = ps.backgroundIndex,
+                    skinIndex = ps.skinIndex,
+                    clothesIndex = ps.clothesIndex,
                     lives = ps.lives,
                     bullets = ps.bullets,
                     protectedLastTurn = protectedLast,
@@ -629,6 +665,8 @@ class MainViewModel : ViewModel() {
                         "id" to it.id,
                         "name" to it.name,
                         "backgroundIndex" to it.backgroundIndex,
+                        "skinIndex" to it.skinIndex,
+                        "clothesIndex" to it.clothesIndex,
                         "lives" to it.lives,
                         "bullets" to it.bullets,
                         "protectedLastTurn" to it.protectedLastTurn,
@@ -646,6 +684,8 @@ class MainViewModel : ViewModel() {
                         "id" to it.id,
                         "name" to it.name,
                         "backgroundIndex" to it.backgroundIndex,
+                        "skinIndex" to it.skinIndex,
+                        "clothesIndex" to it.clothesIndex,
                         "lives" to it.lives,
                         "bullets" to it.bullets,
                         "protectedLastTurn" to it.protectedLastTurn,
