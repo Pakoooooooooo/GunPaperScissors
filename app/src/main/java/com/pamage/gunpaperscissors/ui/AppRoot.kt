@@ -207,6 +207,9 @@ fun AppRoot(
             is MainViewModel.Screen.FinalRanking -> {
                 FinalRankingScreen(
                     ranking = uiState.finalRanking,
+                    isReady = uiState.playerId in uiState.replayReadyPlayerIds,
+                    readyCount = uiState.replayReadyPlayerIds.size,
+                    replayWaiting = uiState.replayWaiting,
                     onReplay = onReplayGame,
                     onFinish = onFinishGame
                 )

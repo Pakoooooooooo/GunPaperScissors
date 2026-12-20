@@ -13,6 +13,13 @@ import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.tasks.await
 
 object FirestoreRepository {
+    data class ReplayReadiness(
+        val accepted: Boolean,
+        val gameStarted: Boolean,
+        val readyCount: Int,
+        val playerCount: Int
+    )
+
     enum class InviteGameStatus {
         AVAILABLE,
         MISSING,
@@ -109,6 +116,9 @@ object FirestoreRepository {
     suspend fun markReplayFinished(gameId: String, playerId: String): Boolean {
         if (gameId.isBlank() || playerId.isBlank()) return false
         return try {
+            games.document(normalizeId(gameId))
+                .update("replayFinished", FieldValue.arrayUnion(playerId))
+                .await()
             replayStatus.document(normalizeId(gameId))
                 .collection("finished")
                 .document(playerId)
@@ -117,6 +127,99 @@ object FirestoreRepository {
             true
         } catch (_: Exception) {
             false
+        }
+    }
+
+    suspend fun markReplayReady(gameId: String, playerId: String): ReplayReadiness {
+        val id = normalizeId(gameId)
+        if (id.isBlank() || playerId.isBlank()) {
+            return ReplayReadiness(false, false, 0, 0)
+        }
+
+        val gameRef = games.document(id)
+        return try {
+            db.runTransaction { transaction ->
+                val snapshot = transaction.get(gameRef)
+                if (!snapshot.exists()) {
+                    return@runTransaction ReplayReadiness(false, false, 0, 0)
+                }
+
+                val replayPlayers = (snapshot.get("replayPlayers") as? List<*>)
+                    ?.mapNotNull { it as? Map<*, *> }
+                    ?: (snapshot.get("players") as? List<*>)
+                        ?.mapNotNull { it as? Map<*, *> }
+                        .orEmpty()
+                val finishedIds = (snapshot.get("replayFinished") as? List<*>)
+                    ?.filterIsInstance<String>()
+                    .orEmpty()
+                    .toSet()
+                val players = replayPlayers.filter { player ->
+                    val idInGame = player["id"] as? String
+                    idInGame != null && idInGame !in finishedIds
+                }
+                val playerIds = players.mapNotNull { it["id"] as? String }.toSet()
+                if (playerId !in playerIds || players.size < 2) {
+                    return@runTransaction ReplayReadiness(false, false, 0, players.size)
+                }
+
+                val readyIds = (
+                    (snapshot.get("replayReady") as? List<*>)?.filterIsInstance<String>().orEmpty() +
+                        playerId
+                    ).toSet().intersect(playerIds)
+                if (readyIds.containsAll(playerIds)) {
+                    val lobbyStates = players.map { player ->
+                        val backgroundIndex = (player["backgroundIndex"] as? Number)?.toInt() ?: 0
+                        mapOf(
+                            "id" to (player["id"] as? String).orEmpty(),
+                            "name" to (player["name"] as? String).orEmpty(),
+                            "backgroundIndex" to backgroundIndex,
+                            "skinIndex" to ((player["skinIndex"] as? Number)?.toInt() ?: 0),
+                            "clothesIndex" to normalizedClothesIndex(
+                                backgroundIndex,
+                                (player["clothesIndex"] as? Number)?.toInt() ?: 0
+                            ),
+                            "lives" to 3,
+                            "bullets" to 2,
+                            "protectedLastTurn" to false,
+                            "usedDoubleShoot" to false,
+                            "usedSuperProtection" to false,
+                            "usedBomb" to false,
+                            "usedBlock" to false,
+                            "eliminatedAtTurn" to null
+                        )
+                    }
+                    transaction.update(
+                        gameRef,
+                        mapOf(
+                            "players" to players,
+                            "playersState" to lobbyStates,
+                            "initialPlayers" to playerIds.toList(),
+                            "replayPlayers" to players,
+                            "replayReady" to emptyList<String>(),
+                            "replayWaiting" to false,
+                            "replayFinished" to emptyList<String>(),
+                            "started" to false,
+                            "choices" to emptyMap<String, Any>(),
+                            "turn" to 0,
+                            "lastTurnPlayers" to emptyList<Map<String, Any>>(),
+                            "lastTurnChoices" to emptyMap<String, Any>(),
+                            "lastTurn" to -1L
+                        )
+                    )
+                    ReplayReadiness(true, true, readyIds.size, playerIds.size)
+                } else {
+                    transaction.update(
+                        gameRef,
+                        mapOf(
+                            "replayReady" to readyIds.toList(),
+                            "replayWaiting" to true
+                        )
+                    )
+                    ReplayReadiness(true, false, readyIds.size, playerIds.size)
+                }
+            }.await()
+        } catch (_: Exception) {
+            ReplayReadiness(false, false, 0, 0)
         }
     }
 
@@ -200,6 +303,10 @@ object FirestoreRepository {
             ),
             "started" to false,
             "turn" to 0,
+            "gameSession" to 0L,
+            "replayReady" to emptyList<String>(),
+            "replayWaiting" to false,
+            "replayFinished" to emptyList<String>(),
             "lastTurnPlayers" to emptyList<Map<String, Any>>(),
             "lastTurnChoices" to emptyMap<String, Any>(),
             "lastTurn" to -1L
@@ -402,7 +509,10 @@ object FirestoreRepository {
             turn: Long?,
             lastTurnPlayers: List<Map<String, Any?>>?,
             lastTurnChoices: Map<String, Map<String, Any>>?,
-            lastTurn: Long?
+            lastTurn: Long?,
+            replayReady: Set<String>,
+            replayWaiting: Boolean,
+            gameSession: Long
         ) -> Unit,
         onError: (Exception) -> Unit = {}
     ): ListenerRegistration {
@@ -448,7 +558,10 @@ object FirestoreRepository {
                 turn,
                 lastTurnPlayers,
                 lastTurnChoices,
-                snap.getLong("lastTurn")
+                snap.getLong("lastTurn"),
+                (snap.get("replayReady") as? List<*>)?.filterIsInstance<String>()?.toSet().orEmpty(),
+                snap.getBoolean("replayWaiting") ?: false,
+                snap.getLong("gameSession") ?: 0L
             )
         }
     }
@@ -682,6 +795,10 @@ object FirestoreRepository {
                 "initialPlayers" to players,
                 "replayPlayers" to playersRaw,
                 "started" to true,
+                "gameSession" to ((snap.getLong("gameSession") ?: 0L) + 1L),
+                "replayReady" to emptyList<String>(),
+                "replayWaiting" to false,
+                "replayFinished" to emptyList<String>(),
                 "choices" to mapOf<String, Any>(),
                 "turn" to 1,
                 "lastTurnPlayers" to emptyList<Map<String, Any>>(),

@@ -19,15 +19,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val admobDisabled = providers.environmentVariable("ADMOB_DISABLED")
+        .orNull
+        ?.toBooleanStrictOrNull()
+        ?: false
+
     buildTypes {
         debug {
             buildConfigField("boolean", "DEBUG_TOOLS", "true")
             buildConfigField("boolean", "FRIEND_LIMIT_ENABLED", "false")
+            buildConfigField("boolean", "ADMOB_DISABLED", admobDisabled.toString())
         }
         release {
             isMinifyEnabled = false
             buildConfigField("boolean", "DEBUG_TOOLS", "false")
             buildConfigField("boolean", "FRIEND_LIMIT_ENABLED", "true")
+            buildConfigField("boolean", "ADMOB_DISABLED", admobDisabled.toString())
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -38,6 +45,7 @@ android {
             matchingFallbacks += listOf("release")
             buildConfigField("boolean", "DEBUG_TOOLS", "true")
             buildConfigField("boolean", "FRIEND_LIMIT_ENABLED", "false")
+            buildConfigField("boolean", "ADMOB_DISABLED", admobDisabled.toString())
         }
     }
     compileOptions {
@@ -75,6 +83,7 @@ implementation(libs.androidx.camera.camera2)
 implementation(libs.androidx.camera.lifecycle)
 implementation(libs.androidx.camera.view)
 implementation(libs.barcode.scanning)
+implementation("com.google.android.gms:play-services-ads:24.7.0")
 
 testImplementation(libs.junit)
 androidTestImplementation(libs.androidx.junit)
