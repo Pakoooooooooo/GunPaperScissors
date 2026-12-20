@@ -21,6 +21,11 @@
     <string name="start">Start</string>
     <string name="final_ranking">Final ranking</string>
     <string name="play_again">Play Again</string>
+    <string name="replay_ready">Ready</string>
+    <plurals name="replay_ready_count">
+        <item quantity="one">%1$d player wants to replay.</item>
+        <item quantity="other">%1$d players want to replay.</item>
+    </plurals>
     <string name="finish">Finish</string>
     <string name="what_will_you_do">What will you do?</string>
     <string name="tap_target_player">Tap the target player.</string>
@@ -61,6 +66,7 @@
     <string name="could_not_verify_invitation">Could not verify this invitation.</string>
     <string name="could_not_mark_finished">Could not record that you finished.</string>
     <string name="could_not_restart_game">Could not restart the game.</string>
+    <string name="could_not_mark_ready">Could not mark you as ready.</string>
     <string name="restarted_but_invites_failed">Game restarted, but invitations could not be sent.</string>
     <string name="debug">Debug</string>
     <string name="debug_games">Recent games</string>

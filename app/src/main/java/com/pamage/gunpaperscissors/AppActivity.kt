@@ -33,6 +33,9 @@ class AppActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
     private var isGameScreenVisible = false
+    private var isReplayFlowActive = false
+    private var lastTrackedGameKey: String? = null
+    private lateinit var interstitialAdController: InterstitialAdController
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
@@ -40,6 +43,7 @@ class AppActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        interstitialAdController = InterstitialAdController(this)
         if (BuildConfig.DEBUG_TOOLS) GameDebugLogStore.initialize(applicationContext)
         enableEdgeToEdge()
 
@@ -99,6 +103,14 @@ class AppActivity : ComponentActivity() {
                 SideEffect {
                     isGameScreenVisible = state.screen is MainViewModel.Screen.Game
                     setGameNavigationBarHidden(isGameScreenVisible)
+                    val gameId = state.currentGameId
+                    if (state.started && gameId != null && state.gameSession > 0) {
+                        val gameKey = "$gameId-${state.gameSession}"
+                        if (lastTrackedGameKey != gameKey) {
+                            lastTrackedGameKey = gameKey
+                            interstitialAdController.recordGameStarted(gameKey)
+                        }
+                    }
                 }
                 val playerWins = state.currentPlayers.associate { player ->
                     player.id to prefs.getInt(playerWinKey(player.id), 0)
@@ -214,14 +226,22 @@ class AppActivity : ComponentActivity() {
                         }
                     },
                     onReplayGame = {
-                        viewModel.replayGame { replayed, invitesSent ->
-                            val message = when {
-                                !replayed -> getString(R.string.could_not_restart_game)
-                                !invitesSent -> getString(R.string.restarted_but_invites_failed)
-                                else -> null
-                            }
-                            message?.let {
-                                Toast.makeText(this@AppActivity, it, Toast.LENGTH_LONG).show()
+                        if (!isReplayFlowActive) {
+                            isReplayFlowActive = true
+                            interstitialAdController.showIfEligible(
+                                activity = this@AppActivity,
+                                gamesStarted = state.gamesStartedThisSession
+                            ) {
+                                viewModel.markReplayReady { accepted ->
+                                    isReplayFlowActive = false
+                                    if (!accepted) {
+                                        Toast.makeText(
+                                            this@AppActivity,
+                                            getString(R.string.could_not_mark_ready),
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                }
                             }
                         }
                     },

@@ -2,7 +2,6 @@ package com.pamage.gunpaperscissors.presentation
 
 import androidx.lifecycle.ViewModel
 import com.pamage.gunpaperscissors.BuildConfig
-import com.pamage.gunpaperscissors.FriendsStore
 import com.pamage.gunpaperscissors.GameDebugLogStore
 import com.pamage.gunpaperscissors.data.FirestoreRepository
 import com.pamage.gunpaperscissors.domain.PlayerState
@@ -40,6 +39,10 @@ class MainViewModel : ViewModel() {
         val started: Boolean = false,
         val choices: Map<String, Map<String, Any>> = emptyMap(),
         val turn: Long = 0,
+        val gameSession: Long = 0,
+        val gamesStartedThisSession: Int = 0,
+        val replayReadyPlayerIds: Set<String> = emptySet(),
+        val replayWaiting: Boolean = false,
         val finalRanking: List<String> = emptyList(),
         // When true, final ranking should be shown but we must wait for the client's
         // ongoing animations to finish before navigating to the FinalRanking screen.
@@ -51,6 +54,8 @@ class MainViewModel : ViewModel() {
 
     private val scope = CoroutineScope(Job() + Dispatchers.Main)
     private var listener: ListenerRegistration? = null
+    private val countedGameSessions = mutableSetOf<String>()
+    private var gamesStartedThisSession = 0
 
     fun logDebugEvent(gameId: String, event: String) {
         if (BuildConfig.DEBUG_TOOLS) GameDebugLogStore.append(gameId, event)
@@ -105,8 +110,14 @@ class MainViewModel : ViewModel() {
                     turn,
                     lastTurnPlayersRaw,
                     lastTurnChoicesRaw,
-                    lastTurn
+                    lastTurn,
+                    replayReadyPlayerIds,
+                    replayWaiting,
+                    gameSession
                 ->
+                if (started && gameSession > 0 && countedGameSessions.add("$gameId:$gameSession")) {
+                    gamesStartedThisSession++
+                }
                 val players = playersStateRaw.map { m ->
                     PlayerState(
                         id = (m["id"] as? String) ?: "",
@@ -204,16 +215,38 @@ class MainViewModel : ViewModel() {
                                 "Final animation inputs unavailable; using current snapshot"
                         }
                     }
-                    _uiState.value = _uiState.value.copy(
-                        screen = Screen.Game(gameId),
-                        currentGameId = gameId,
-                        currentPlayers = finalTurnPlayers,
-                        started = true,
-                        choices = finalTurnChoices,
-                        turn = finalTurn,
-                        finalRanking = ranking,
-                        pendingFinalRanking = true
-                    )
+                    _uiState.value =
+                        if (previousState.screen is Screen.FinalRanking && !previousState.pendingFinalRanking) {
+                            previousState.copy(
+                                screen = Screen.FinalRanking(gameId, ranking),
+                                currentGameId = gameId,
+                                currentPlayers = players,
+                                started = true,
+                                choices = choices,
+                                turn = turn ?: previousState.turn,
+                                gameSession = gameSession,
+                                gamesStartedThisSession = gamesStartedThisSession,
+                                replayReadyPlayerIds = replayReadyPlayerIds,
+                                replayWaiting = replayWaiting,
+                                finalRanking = ranking,
+                                pendingFinalRanking = false
+                            )
+                        } else {
+                            _uiState.value.copy(
+                                screen = Screen.Game(gameId),
+                                currentGameId = gameId,
+                                currentPlayers = finalTurnPlayers,
+                                started = true,
+                                choices = finalTurnChoices,
+                                turn = finalTurn,
+                                gameSession = gameSession,
+                                gamesStartedThisSession = gamesStartedThisSession,
+                                replayReadyPlayerIds = replayReadyPlayerIds,
+                                replayWaiting = replayWaiting,
+                                finalRanking = ranking,
+                                pendingFinalRanking = true
+                            )
+                        }
                 } else {
                     val screen = when {
                         started -> Screen.Game(gameId)
@@ -226,6 +259,10 @@ class MainViewModel : ViewModel() {
                         started = started,
                         choices = choices,
                         turn = turn ?: 0,
+                        gameSession = gameSession,
+                        gamesStartedThisSession = gamesStartedThisSession,
+                        replayReadyPlayerIds = replayReadyPlayerIds,
+                        replayWaiting = replayWaiting,
                         finalRanking = ranking,
                         pendingFinalRanking = false
                     )
@@ -354,60 +391,16 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    fun replayGame(onResult: (replayed: Boolean, invitesSent: Boolean) -> Unit = { _, _ -> }) {
+    fun markReplayReady(onResult: (accepted: Boolean) -> Unit = {}) {
         val state = _uiState.value
         val id = state.currentGameId ?: return
-        val senderId = state.playerId ?: return
-        val senderName = state.playerName ?: return
-        val fallbackPlayers = state.currentPlayers.mapNotNull { player ->
-            if (player.id.isBlank() || player.name.isBlank()) {
-                null
-            } else {
-                mapOf(
-                    "id" to player.id,
-                    "name" to player.name,
-                    "backgroundIndex" to player.backgroundIndex.toString(),
-                    "skinIndex" to player.skinIndex.toString(),
-                    "clothesIndex" to player.clothesIndex.toString()
-                )
-            }
-        }
+        val playerId = state.playerId ?: return
         scope.launch {
-            val invitedIds = FirestoreRepository.resetGameForReplay(
-                idRaw = id,
-                replayingPlayerId = senderId,
-                fallbackPlayers = fallbackPlayers
-            )
-            if (invitedIds != null) {
-                startDebugGame(id) { "$senderName ($senderId)" }
-                logDebugEventLazy(id) { "Replay started by $senderName ($senderId)" }
-                listener?.remove()
-                listener = null
-                _uiState.value = _uiState.value.copy(
-                    screen = Screen.Lobby(id),
-                    started = false,
-                    choices = emptyMap(),
-                    turn = 0,
-                    finalRanking = emptyList(),
-                    pendingFinalRanking = false
-                )
-                attachListener(id)
-
-                val invitesSent = try {
-                    FriendsStore.createGameInvites(
-                        senderId = senderId,
-                        senderName = senderName,
-                        invitedIds = invitedIds,
-                        gameId = id
-                    )
-                    true
-                } catch (_: Exception) {
-                    false
-                }
-                onResult(true, invitesSent)
-            } else {
-                onResult(false, false)
+            val result = FirestoreRepository.markReplayReady(id, playerId)
+            logDebugEventLazy(id) {
+                "Replay readiness submitted by $playerId: accepted=${result.accepted}, ready=${result.readyCount}/${result.playerCount}, gameStarted=${result.gameStarted}"
             }
+            onResult(result.accepted)
         }
     }
 

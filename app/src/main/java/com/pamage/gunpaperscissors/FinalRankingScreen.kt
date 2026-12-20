@@ -19,6 +19,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.pamage.gunpaperscissors.ui.theme.BackgroundColor
@@ -27,7 +28,14 @@ import com.pamage.gunpaperscissors.ui.theme.MenuButton
 import com.pamage.gunpaperscissors.ui.theme.ShiFuMiPlusTheme
 
 @Composable
-fun FinalRankingScreen(ranking: List<String>, onReplay: () -> Unit, onFinish: () -> Unit) {
+fun FinalRankingScreen(
+    ranking: List<String>,
+    isReady: Boolean,
+    readyCount: Int,
+    replayWaiting: Boolean,
+    onReplay: () -> Unit,
+    onFinish: () -> Unit
+) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
@@ -62,8 +70,19 @@ fun FinalRankingScreen(ranking: List<String>, onReplay: () -> Unit, onFinish: ()
                     )
                 }
                 Spacer(modifier = Modifier.height(24.dp))
+                if (replayWaiting) {
+                    Text(
+                        pluralStringResource(R.plurals.replay_ready_count, readyCount, readyCount),
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    MenuButton(stringResource(R.string.play_again), onReplay)
+                    MenuButton(
+                        text = stringResource(if (isReady) R.string.replay_ready else R.string.play_again),
+                        onPress = onReplay,
+                        enabled = !isReady
+                    )
                     Spacer(modifier = Modifier.height(12.dp))
                     MenuButton(stringResource(R.string.finish), onFinish)
                 }
@@ -76,6 +95,13 @@ fun FinalRankingScreen(ranking: List<String>, onReplay: () -> Unit, onFinish: ()
 @Composable
 fun FinalRankingScreenPreview() {
     ShiFuMiPlusTheme {
-        FinalRankingScreen(ranking = listOf("Alice", "Bob", "Charlie"), onReplay = {}, onFinish = {})
+        FinalRankingScreen(
+            ranking = listOf("Alice", "Bob", "Charlie"),
+            isReady = false,
+            readyCount = 0,
+            replayWaiting = false,
+            onReplay = {},
+            onFinish = {}
+        )
     }
 }
