@@ -28,6 +28,27 @@ object AppLanguage {
         Language("pl", "Polski"),
         Language("ca", "Català"),
         Language("nl", "Nederlands"),
+        Language("cs", "Čeština"),
+        Language("hr", "Hrvatski"),
+        Language("ro", "Română"),
+        Language("bg", "Български"),
+        Language("da", "Dansk"),
+        Language("sv", "Svenska"),
+        Language("nb", "Norsk bokmål"),
+        Language("fi", "Suomi"),
+        Language("et", "Eesti"),
+        Language("lv", "Latviešu"),
+        Language("lt", "Lietuvių"),
+        Language("sq", "Shqip"),
+        Language("sk", "Slovenčina"),
+        Language("sl", "Slovenščina"),
+        Language("hu", "Magyar"),
+        Language("mt", "Malti"),
+        Language("is", "Íslenska"),
+        Language("ja", "日本語"),
+        Language("ko", "한국어"),
+        Language("zh-TW", "繁體中文（台灣）"),
+        Language("gn", "Avañe'ẽ"),
         Language("it", "Italiano"),
         Language("el", "Ελληνικά")
     )
@@ -41,10 +62,11 @@ object AppLanguage {
         val language = deviceLocale?.language.orEmpty()
         val deviceTag = deviceLocale?.toLanguageTag().orEmpty()
         return when {
+            deviceTag.equals("zh-TW", ignoreCase = true) -> "zh-TW"
             language == "yue" || deviceTag.equals("zh-HK", ignoreCase = true) ||
-                deviceTag.equals("zh-TW", ignoreCase = true) ||
                 deviceTag.equals("zh-MO", ignoreCase = true) -> "zh-HK"
             language == "zh" -> "zh-CN"
+            language == "no" || language == "nb" -> "nb"
             supportedLanguages.any { it.tag.equals(language, ignoreCase = true) } -> language
             else -> DEFAULT_LANGUAGE
         }

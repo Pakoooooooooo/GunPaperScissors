@@ -18,6 +18,11 @@
     <string name="start">Starten</string>
     <string name="final_ranking">Eindranglijst</string>
     <string name="play_again">Opnieuw spelen</string>
+    <string name="replay_ready">Klaar</string>
+    <plurals name="replay_ready_count">
+        <item quantity="one">%1$d speler wil opnieuw spelen.</item>
+        <item quantity="other">%1$d spelers willen opnieuw spelen.</item>
+    </plurals>
     <string name="finish">Beëindigen</string>
     <string name="what_will_you_do">Wat ga je doen?</string>
     <string name="tap_target_player">Tik op de doelspeler.</string>
@@ -45,6 +50,10 @@
     <string name="could_not_send_all_invitations">Niet alle uitnodigingen konden worden verstuurd.</string>
     <string name="scan_a_qr_code">Scan een QR-code</string>
     <string name="friend_id_placeholder">ID</string>
+    <string name="friend_not_found">Er is geen speler gevonden met deze ID.</string>
+    <string name="friend_lookup_failed">De speler kon niet worden opgezocht. Controleer je verbinding en probeer het opnieuw.</string>
+    <string name="friend_profile_publish_failed">Je profiel kon niet beschikbaar worden gemaakt voor vrienden.</string>
+    <string name="could_not_remove_invitation">De uitnodiging kon niet worden verwijderd.</string>
     <string name="ok">OK</string>
     <string name="cancel">Annuleren</string>
     <string name="could_not_remove_expired_invitation">Verlopen uitnodiging kon niet worden verwijderd.</string>
@@ -54,5 +63,13 @@
     <string name="could_not_verify_invitation">Deze uitnodiging kon niet worden gecontroleerd.</string>
     <string name="could_not_mark_finished">Het beëindigen van het spel kon niet worden opgeslagen.</string>
     <string name="could_not_restart_game">Het spel kon niet opnieuw worden gestart.</string>
+    <string name="could_not_mark_ready">Je kon niet als klaar worden gemarkeerd.</string>
     <string name="restarted_but_invites_failed">Spel opnieuw gestart, maar uitnodigingen konden niet worden verstuurd.</string>
+    <string name="debug">Debug</string>
+    <string name="debug_games">Recente spellen</string>
+    <string name="debug_game_log">Spellog</string>
+    <string name="debug_game_card">Spel %1$s</string>
+    <string name="no_debug_games">Nog geen spellogs.</string>
+    <string name="share_debug_log">Log delen</string>
+    <string name="back">Terug</string>
 </resources>
