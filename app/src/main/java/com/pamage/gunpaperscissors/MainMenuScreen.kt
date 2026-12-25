@@ -1,5 +1,6 @@
 package com.pamage.gunpaperscissors.ui.screens
 
+import com.pamage.gunpaperscissors.BuildConfig
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -83,7 +84,7 @@ fun MainMenuScreen(
         ) {
             Text(
                 text = buildAnnotatedString {
-                    append("Sonapyx")
+                    append(BuildConfig.BRAND_NAME)
                     withStyle(
                         style = SpanStyle(
                             baselineShift = BaselineShift.Superscript,
