@@ -13,10 +13,12 @@ android {
         applicationId = "com.pamage.gunpaperscissors"
         minSdk = 25
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["adMobApplicationId"] =
+            "ca-app-pub-3940256099942544~3347511713"
     }
 
     val admobDisabled = providers.environmentVariable("ADMOB_DISABLED")
@@ -33,6 +35,8 @@ android {
         }
         release {
             isMinifyEnabled = false
+            manifestPlaceholders["adMobApplicationId"] =
+                "ca-app-pub-4608921511445440~1779251290"
             buildConfigField("boolean", "DEBUG_TOOLS", "false")
             buildConfigField("boolean", "ADMOB_DISABLED", admobDisabled.toString())
             buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"ca-app-pub-4608921511445440/6209450893\"")
@@ -45,6 +49,8 @@ android {
         create("qa") {
             initWith(getByName("release"))
             matchingFallbacks += listOf("release")
+            manifestPlaceholders["adMobApplicationId"] =
+                "ca-app-pub-3940256099942544~3347511713"
             buildConfigField("boolean", "DEBUG_TOOLS", "true")
             buildConfigField("boolean", "ADMOB_DISABLED", admobDisabled.toString())
             buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
