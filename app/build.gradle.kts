@@ -27,7 +27,6 @@ android {
     buildTypes {
         debug {
             buildConfigField("boolean", "DEBUG_TOOLS", "true")
-            buildConfigField("boolean", "FRIEND_LIMIT_ENABLED", "false")
             buildConfigField("boolean", "ADMOB_DISABLED", admobDisabled.toString())
             buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
             buildConfigField("String", "BRAND_NAME", "\"Sonapyx\"")
@@ -35,7 +34,6 @@ android {
         release {
             isMinifyEnabled = false
             buildConfigField("boolean", "DEBUG_TOOLS", "false")
-            buildConfigField("boolean", "FRIEND_LIMIT_ENABLED", "true")
             buildConfigField("boolean", "ADMOB_DISABLED", admobDisabled.toString())
             buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"ca-app-pub-4608921511445440/6209450893\"")
             buildConfigField("String", "BRAND_NAME", "\"Pamage\"")
@@ -48,7 +46,6 @@ android {
             initWith(getByName("release"))
             matchingFallbacks += listOf("release")
             buildConfigField("boolean", "DEBUG_TOOLS", "true")
-            buildConfigField("boolean", "FRIEND_LIMIT_ENABLED", "false")
             buildConfigField("boolean", "ADMOB_DISABLED", admobDisabled.toString())
             buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
             buildConfigField("String", "BRAND_NAME", "\"Sonapyx\"")

@@ -34,9 +34,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -148,7 +145,6 @@ fun FriendsScreen(
         mutableStateOf(previewSelectedFriendIds)
     }
     var isCreatingGame by remember { mutableStateOf(false) }
-    var showFriendLimitDialog by remember { mutableStateOf(false) }
     val qrBitmap = remember(
         playerId,
         playerName,
@@ -298,16 +294,7 @@ onDispose {
                 )
                 if (!editMode) {
                     IconButton(
-                        onClick = {
-                            if (
-                                BuildConfig.FRIEND_LIMIT_ENABLED &&
-                                friends.size >= 3
-                            ) {
-                                showFriendLimitDialog = true
-                            } else {
-                                onOpenScanner()
-                            }
-                        },
+                        onClick = onOpenScanner,
                         modifier = Modifier.align(Alignment.CenterEnd)
                     ) {
                         Image(
@@ -319,29 +306,6 @@ onDispose {
                 }
             }
 
-            if (showFriendLimitDialog) {
-                AlertDialog(
-                    onDismissRequest = { showFriendLimitDialog = false },
-                    text = {
-                        Text(
-                            stringResource(R.string.friend_limit_message),
-                            color = ActionRed
-                        )
-                    },
-                    confirmButton = {
-                        Button(
-                            onClick = { showFriendLimitDialog = false },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = BackgroundColor
-                            )
-                        ) {
-                            Text(stringResource(R.string.ok), color = ActionRed)
-                        }
-                    },
-                    containerColor = DarkGrey,
-                    textContentColor = ActionRed
-                )
-            }
 
             Spacer(modifier = Modifier.height(8.dp))
 
