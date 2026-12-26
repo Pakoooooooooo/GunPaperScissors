@@ -84,6 +84,7 @@ dependencies {
 // Firebase Firestore (BoM)
 implementation(platform("com.google.firebase:firebase-bom:32.2.0"))
 implementation("com.google.firebase:firebase-firestore-ktx")
+implementation("com.google.firebase:firebase-messaging")
 
 implementation(libs.core)
 implementation(libs.zxing.android.embedded)

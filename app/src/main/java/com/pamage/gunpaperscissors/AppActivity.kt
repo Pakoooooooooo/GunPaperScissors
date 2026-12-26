@@ -3,7 +3,9 @@ package com.pamage.gunpaperscissors
 import android.content.Intent
 import android.content.Context
 import android.os.Bundle
+import android.provider.Settings
 import android.widget.Toast
+import android.util.Log
 import androidx.compose.ui.graphics.toArgb
 import com.pamage.gunpaperscissors.ui.theme.BackgroundColor
 import androidx.activity.ComponentActivity
@@ -29,6 +31,7 @@ import kotlinx.coroutines.launch
 class AppActivity : ComponentActivity() {
     companion object {
         const val EXTRA_OPEN_GAME_ID = "open_game_id"
+        private const val TAG = "AppActivity"
     }
 
     private val viewModel: MainViewModel by viewModels()
@@ -94,6 +97,9 @@ class AppActivity : ComponentActivity() {
                 savedSkinIndex,
                 savedClothesIndex
             )
+        } else {
+            viewModel.navigateTo(MainViewModel.Screen.DeviceAccountRecovery)
+            recoverDeviceAccount(prefs)
         }
         openGameFromIntent(intent)
 
@@ -141,6 +147,9 @@ class AppActivity : ComponentActivity() {
                             skinIndex,
                             clothesIndex
                         )
+                    },
+                    onRetryDeviceAccountRecovery = {
+                        recoverDeviceAccount(prefs)
                     },
                     onLanguageSelected = { languageTag ->
                         prefs.edit { putString(AppLanguage.PREFERENCE_KEY, languageTag) }
@@ -301,7 +310,8 @@ class AppActivity : ComponentActivity() {
                         backgroundIndex,
                         skinIndex,
                         clothesIndex
-                    )
+                    ),
+                    getDeviceInstanceId()
                 )
             } catch (_: Exception) {
                 Toast.makeText(
@@ -309,6 +319,49 @@ class AppActivity : ComponentActivity() {
                     R.string.friend_profile_publish_failed,
                     Toast.LENGTH_SHORT
                 ).show()
+            }
+        }
+    }
+
+    private fun getDeviceInstanceId(): String =
+        Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
+            ?.takeIf { it.isNotBlank() }
+            ?: error("Android ID is unavailable")
+
+    private fun recoverDeviceAccount(prefs: android.content.SharedPreferences) {
+        lifecycleScope.launch {
+            try {
+                val profile = FriendsStore.findDeviceProfile(getDeviceInstanceId())
+                if (profile == null) {
+                    viewModel.navigateTo(MainViewModel.Screen.Name)
+                    return@launch
+                }
+
+                prefs.edit {
+                    putString("player_name", profile.name)
+                    putString("player_id", profile.id)
+                    putInt("player_background_index", profile.backgroundIndex)
+                    putInt("player_skin_index", profile.skinIndex)
+                    putInt("player_clothes_index", profile.clothesIndex)
+                }
+                viewModel.setPlayer(
+                    profile.name,
+                    profile.id,
+                    profile.backgroundIndex,
+                    profile.skinIndex,
+                    profile.clothesIndex
+                )
+                viewModel.navigateTo(MainViewModel.Screen.MainMenu)
+                publishFriendProfile(
+                    profile.id,
+                    profile.name,
+                    profile.backgroundIndex,
+                    profile.skinIndex,
+                    profile.clothesIndex
+                )
+            } catch (error: Exception) {
+                Log.e(TAG, "Failed to recover device account", error)
+                viewModel.navigateTo(MainViewModel.Screen.DeviceAccountRecoveryError)
             }
         }
     }

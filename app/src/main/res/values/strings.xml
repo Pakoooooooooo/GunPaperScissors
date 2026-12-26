@@ -11,6 +11,9 @@
     <string name="no_invitations_yet">No invitations yet</string>
     <string name="invitation_from">%1$s wants to play!</string>
     <string name="checking_invitations">Checking invitations...</string>
+    <string name="recovering_device_account">Checking for your account on this device...</string>
+    <string name="device_account_recovery_failed">Could not check for your account. Check your internet connection and try again.</string>
+    <string name="retry">Retry</string>
     <string name="game_id">Game ID</string>
     <string name="game_id_label">ID: %1$s</string>
     <string name="players">Players:</string>

@@ -18,6 +18,8 @@ class MainViewModel : ViewModel() {
 
     sealed class Screen {
         object Name : Screen()
+        object DeviceAccountRecovery : Screen()
+        object DeviceAccountRecoveryError : Screen()
         object MainMenu : Screen()
         object Join : Screen()
         object GameCreateLoading : Screen()

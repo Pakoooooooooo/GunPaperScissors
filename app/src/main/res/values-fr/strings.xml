@@ -11,6 +11,9 @@
     <string name="no_invitations_yet">Pas d\'invitation pour l\'instant</string>
     <string name="invitation_from">%1$s veut jouer !</string>
     <string name="checking_invitations">Check des invitations...</string>
+    <string name="recovering_device_account">Recherche de votre compte sur cet appareil...</string>
+    <string name="device_account_recovery_failed">Impossible de rechercher votre compte. Vérifiez votre connexion Internet et réessayez.</string>
+    <string name="retry">Réessayer</string>
     <string name="game_id">ID de la partie</string>
     <string name="game_id_label">ID : %1$s</string>
     <string name="players">Joueurs :</string>

@@ -3,6 +3,7 @@ package com.pamage.gunpaperscissors
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.SetOptions
@@ -104,7 +105,7 @@ object FriendsStore {
         normalizedClothesIndex(backgroundIndex, clothesIndex)
     ).encode()
 
-    suspend fun registerUserProfile(profile: FriendProfile) {
+    suspend fun registerUserProfile(profile: FriendProfile, deviceId: String) {
         db.collection(FRIENDS_COLLECTION)
             .document(profile.id)
             .set(
@@ -120,6 +121,24 @@ object FriendsStore {
                 SetOptions.merge()
             )
             .await()
+        registerAppInstance(deviceId, profile.id)
+    }
+
+    private suspend fun registerAppInstance(deviceId: String, playerId: String) {
+        val token = FirebaseMessaging.getInstance().token.await()
+        db.collection("app_instances")
+            .document(deviceId)
+            .set(mapOf("playerId" to playerId, "fcmToken" to token))
+            .await()
+    }
+
+    suspend fun findDeviceProfile(deviceId: String): FriendProfile? {
+        val snapshot = db.collection("app_instances")
+            .document(deviceId)
+            .get(Source.SERVER)
+            .await()
+        val playerId = snapshot.getString("playerId") ?: return null
+        return findUserProfile(playerId)
     }
 
     suspend fun findUserProfile(playerId: String): FriendProfile? {

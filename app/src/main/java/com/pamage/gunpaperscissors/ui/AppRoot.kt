@@ -2,8 +2,14 @@ package com.pamage.gunpaperscissors.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -16,6 +22,8 @@ import androidx.compose.ui.res.stringResource
 import com.pamage.gunpaperscissors.R
 import com.pamage.gunpaperscissors.BuildConfig
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import android.widget.Toast
 import com.pamage.gunpaperscissors.FinalRankingScreen
 import com.pamage.gunpaperscissors.FriendsStore
@@ -35,6 +43,7 @@ fun AppRoot(
     uiState: MainViewModel.UiState,
     playerWins: Map<String, Int>,
     onNameConfirm: (String, Int, Int, Int) -> Unit,
+    onRetryDeviceAccountRecovery: () -> Unit,
     onLanguageSelected: (String) -> Unit,
     selectedLanguage: String,
     onCreateGame: () -> Unit,
@@ -124,6 +133,8 @@ fun AppRoot(
             showDebugScreen = false
         } else when (uiState.screen) {
             is MainViewModel.Screen.Name -> onExitRequested()
+            is MainViewModel.Screen.DeviceAccountRecovery -> onExitRequested()
+            is MainViewModel.Screen.DeviceAccountRecoveryError -> onExitRequested()
             is MainViewModel.Screen.MainMenu -> onExitRequested()
             is MainViewModel.Screen.Join -> onNavigateToMain()
             is MainViewModel.Screen.GameCreateLoading -> onNavigateToMain()
@@ -148,6 +159,29 @@ fun AppRoot(
         if (BuildConfig.DEBUG_TOOLS && showDebugScreen) {
             GameDebugScreen(onBack = { showDebugScreen = false })
         } else when (uiState.screen) {
+            is MainViewModel.Screen.DeviceAccountRecovery -> {
+                LoadingScreen(text = stringResource(R.string.recovering_device_account))
+            }
+            is MainViewModel.Screen.DeviceAccountRecoveryError -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.device_account_recovery_failed),
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Button(
+                        onClick = onRetryDeviceAccountRecovery,
+                        modifier = Modifier.padding(top = 16.dp)
+                    ) {
+                        Text(stringResource(R.string.retry))
+                    }
+                }
+            }
             is MainViewModel.Screen.Name -> {
                 NameScreen(
                     initial = uiState.playerName ?: "",
